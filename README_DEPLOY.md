@@ -173,7 +173,7 @@ En el celular, con Chrome:
 - `public/` — lo que se ve en el navegador: `index.html`, `app.js`,
   `styles.css` y `manifest.json` (para instalarla en el celular).
 - `api/` — el servidor: una ruta por archivo (`auth/*`, `products.js`,
-  `orders.js`, `accounts.js`, `payments.js`, `pay-settle.js`,
+  `orders.js`, `accounts.js`, `payments.js`,
   `settings.js`, `stats.js`) y dos archivos compartidos: `_store.js`
   (dónde se guardan los datos: KV o memoria) y `_auth.js` (sesiones y
   claves). `_lib.js` tiene las cuentas, los puntos y la quincena.
