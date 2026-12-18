@@ -124,6 +124,20 @@
           <h2>Mi cuenta</h2>
         </div>
         <div id="client-payments"></div>
+        <div id="client-promo" class="promo-box" hidden>
+          <h3>🔥 Promo del día</h3>
+          <p id="client-promo-text"></p>
+        </div>
+        <div id="nequi-box" class="nequi-box" hidden>
+          <h3>Pagar por Nequi</h3>
+          <p class="muted">Transfiere a este número Nequi y luego registra tu abono como transferencia para que Don Pello lo confirme.</p>
+          <p class="nequi-number" id="nequi-number"></p>
+          <img id="nequi-qr" class="nequi-qr" alt="Código QR de Nequi" hidden>
+          <div class="form-actions">
+            <button type="button" class="btn btn-nequi" id="btn-copy-nequi">Copiar número Nequi</button>
+            <button type="button" class="btn" id="btn-pay-nequi">Pagar mi saldo por Nequi</button>
+          </div>
+        </div>
         <h3>Registrar un abono</h3>
         <form id="form-client-payment" class="inline-form">
           <label>Monto ($)
@@ -162,6 +176,8 @@
           <button type="button" class="nav-item" data-section="pedidos">Pedidos</button>
           <button type="button" class="nav-item" data-section="inventario">Inventario</button>
           <button type="button" class="nav-item" data-section="cuentas">Cuentas</button>
+          <button type="button" class="nav-item" data-section="ganancias">Ganancias</button>
+          <button type="button" class="nav-item" data-section="esporadica">Venta esporádica</button>
           <button type="button" class="nav-item" data-section="ajustes">Ajustes</button>
         </nav>
         <button type="button" class="btn btn-small btn-ghost sidebar-logout" id="admin-logout">Salir</button>
@@ -218,7 +234,8 @@
                   <option value="otros">Otros</option>
                 </select>
               </label>
-              <label>Precio ($) <input id="prod-price" type="number" min="1" step="1" placeholder="Ej: 2500" required></label>
+              <label>Precio de venta ($) <input id="prod-price" type="number" min="1" step="1" placeholder="Ej: 2500" required></label>
+              <label>Precio de compra ($) <input id="prod-cost" type="number" min="0" step="1" placeholder="Ej: 1500" value="0"></label>
               <label>Inventario (unidades) <input id="prod-stock" type="number" min="0" step="1" placeholder="Ej: 20" required></label>
               <label>Avisar cuando queden (unidades) <input id="prod-lowstock" type="number" min="0" step="1" value="5" required></label>
               <label>Foto del producto
@@ -287,6 +304,52 @@
           </div>
         </section>
 
+        <!-- Ganancias -->
+        <section id="admin-ganancias" class="admin-section" hidden>
+          <h2>Mis ganancias</h2>
+          <div class="kpi-grid">
+            <div class="card kpi"><p class="muted">Ganancia total</p><p class="kpi-value" id="gain-total">$0</p><p class="muted small" id="gain-total-note"></p></div>
+            <div class="card kpi"><p class="muted">Ganancia de hoy</p><p class="kpi-value" id="gain-today">$0</p><p class="muted small" id="gain-today-note"></p></div>
+            <div class="card kpi"><p class="muted">Ventas totales</p><p class="kpi-value" id="gain-sales">$0</p><p class="muted small" id="gain-cost-note"></p></div>
+            <div class="card kpi"><p class="muted">Ventas esporádicas</p><p class="kpi-value" id="gain-sporadic">$0</p><p class="muted small">ganancia en ventas sin cuenta</p></div>
+          </div>
+          <div class="card">
+            <h3>Ganancia por producto vendido</h3>
+            <div class="table-wrap"><table class="table" id="table-gains"></table></div>
+          </div>
+          <div class="card">
+            <h3>Precio de compra vs precio de venta</h3>
+            <p class="muted small">Pon el precio de compra de cada producto en Inventario y aquí ves cuánto ganas por unidad.</p>
+            <div class="table-wrap"><table class="table" id="table-margins"></table></div>
+          </div>
+        </section>
+
+        <!-- Venta esporádica -->
+        <section id="admin-esporadica" class="admin-section" hidden>
+          <h2>Venta esporádica</h2>
+          <div class="card">
+            <p class="muted">Para el compañero que compra una sola vez y no crea cuenta. Se descuenta el inventario, queda registrada como pagada y suma a tus ganancias, sin crearle cuenta ni deuda.</p>
+            <form id="form-sporadic" class="inline-form">
+              <label>Nombre del comprador (opcional) <input id="sporadic-name" type="text" placeholder="Ej: Pedro de sistemas"></label>
+              <label>Producto <select id="sporadic-product" required></select></label>
+              <label>Cantidad <input id="sporadic-qty" type="number" min="1" step="1" value="1" required></label>
+              <label>Pagó en
+                <select id="sporadic-method">
+                  <option value="efectivo">Efectivo</option>
+                  <option value="transferencia">Transferencia / Nequi</option>
+                </select>
+              </label>
+              <button type="submit" class="btn btn-primary">Registrar venta</button>
+            </form>
+            <p id="sporadic-error" class="error" hidden></p>
+            <p id="sporadic-ok" class="ok" hidden></p>
+          </div>
+          <div class="card">
+            <h3>Ventas esporádicas recientes</h3>
+            <div id="sporadic-list"></div>
+          </div>
+        </section>
+
         <!-- Ajustes -->
         <section id="admin-ajustes" class="admin-section" hidden>
           <h2>Ajustes</h2>
@@ -302,6 +365,13 @@
               <label>Puntos: 1 punto por cada $ <input id="set-points" type="number" min="1" step="1"></label>
               <label>Quincena: primer día <input id="set-day1" type="number" min="1" max="28"></label>
               <label>Quincena: segundo día <input id="set-day2" type="number" min="1" max="31"></label>
+              <label>Texto de la promo del día <input id="set-promo-text" type="text" placeholder="Ej: Hoy la chocolatina a $2.000"></label>
+              <label>Número Nequi para transferencias <input id="set-nequi-number" type="tel" inputmode="numeric" placeholder="Ej: 3508222575"></label>
+              <label>Código QR de Nequi (foto)
+                <input id="set-nequi-qr" type="file" accept="image/*">
+                <span class="muted small">Opcional. Máximo ~500 KB. Tus clientes lo verán en Mi cuenta.</span>
+              </label>
+              <div id="nequi-qr-preview" class="photo-preview" hidden></div>
               <button type="submit" class="btn btn-primary">Guardar ajustes</button>
             </form>
             <p id="settings-msg" class="ok" hidden></p>

@@ -40,6 +40,11 @@ a { color: var(--accent); }
 .error { color: var(--danger); }
 .ok { color: var(--ok); }
 .hidden { display: none !important; }
+.promo-box { background: #fff7e6; border: 1px solid #f0d48a; border-radius: 12px; padding: 1rem; margin: 1rem 0; }
+.nequi-box { background: #f3e8ff; border: 1px solid #c9a7eb; border-radius: 12px; padding: 1rem; margin: 1rem 0; text-align: center; }
+.nequi-number { font-size: 1.6rem; color: #200020; margin: 0.4rem 0; letter-spacing: 0.04em; }
+.nequi-qr { max-width: 240px; width: 100%; border-radius: 12px; margin: 0.5rem auto; display: block; background: #fff; }
+.btn-nequi { background: #200020; color: #fff; }
 /* Las vistas usan display:flex/grid; sin esto, hidden no las oculta
 y se ven todas apiladas al iniciar sesión. */
 [hidden] { display: none !important; }

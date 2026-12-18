@@ -230,6 +230,20 @@ function renderClientHeader(account) {
   } else {
     $('#combo-banner').hidden = true;
   }
+  // Promo del día también en Mi cuenta
+  const promoParts = [];
+  if (combo) promoParts.push(`${combo.name} a ${fmt(combo.effectivePrice)} (antes ${fmt(combo.price)})`);
+  if (settings.promoText) promoParts.push(settings.promoText);
+  $('#client-promo').hidden = promoParts.length === 0;
+  $('#client-promo-text').textContent = promoParts.join(' · ');
+  // Apartado Nequi para pagar por transferencia
+  const hasNequi = Boolean(settings.nequiNumber || settings.nequiQr);
+  $('#nequi-box').hidden = !hasNequi;
+  $('#nequi-number').textContent = settings.nequiNumber || '';
+  const qr = $('#nequi-qr');
+  qr.hidden = !settings.nequiQr;
+  if (settings.nequiQr) qr.src = settings.nequiQr;
+  $('#btn-pay-nequi').dataset.balance = account.balance;
 }
 
 function renderCatalog() {
@@ -371,6 +385,20 @@ function renderClientPayments(payments) {
   });
 }
 
+$('#btn-copy-nequi').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(settings.nequiNumber || '');
+    toast('Número Nequi copiado.');
+  } catch { toast('Copia el número Nequi de la pantalla.'); }
+});
+$('#btn-pay-nequi').addEventListener('click', () => {
+  const balance = Number($('#btn-pay-nequi').dataset.balance || 0);
+  if (balance > 0) $('#client-pay-amount').value = balance;
+  $('#client-pay-method').value = 'transferencia';
+  toast('Haz la transferencia por Nequi y luego registra el abono aquí abajo.');
+  $('#form-client-payment').scrollIntoView({ behavior: 'smooth' });
+});
+
 $('#form-client-payment').addEventListener('submit', async (e) => {
   e.preventDefault();
   showError($('#client-pay-error'), '');
@@ -449,9 +477,29 @@ async function loadStats() {
     ? data.bestSellers.map((b) => `<div class="history-item">${escapeHtml(b.name)} — <strong>${b.qty} vendidos</strong></div>`).join('')
     : '<p class="muted">Aún no hay ventas.</p>';
 
+  renderGanancias(data.ganancias);
   $('#low-stock-list').innerHTML = data.pocoStock.length
     ? data.pocoStock.map((p) => `<div class="history-item">${escapeHtml(p.name)} — quedan <strong>${p.stock}</strong> (aviso en ${p.lowStock})</div>`).join('')
     : '<p class="muted">Todo el inventario está bien.</p>';
+}
+
+function renderGanancias(g) {
+  if (!g) return;
+  $('#gain-total').textContent = fmt(g.total.ganancia);
+  $('#gain-total-note').textContent = `margen ${g.total.margen}% · ${g.total.unidades} unidades vendidas`;
+  $('#gain-today').textContent = fmt(g.hoy.ganancia);
+  $('#gain-today-note').textContent = `ventas de hoy ${fmt(g.hoy.ventas)}`;
+  $('#gain-sales').textContent = fmt(g.total.ventas);
+  $('#gain-cost-note').textContent = `costo de lo vendido ${fmt(g.total.costo)}`;
+  $('#gain-sporadic').textContent = fmt(g.esporadicas.ganancia);
+  $('#table-gains').innerHTML = `
+    <tr><th>Producto</th><th>Vendidos</th><th>Ventas</th><th>Costo</th><th>Ganancia</th></tr>
+    ${g.porProducto.map((x) => `<tr><td>${escapeHtml(x.name)}</td><td>${x.qty}</td><td>${fmt(x.ventas)}</td><td>${fmt(x.costo)}</td><td><strong>${fmt(x.ganancia)}</strong></td></tr>`).join('')
+      || '<tr><td colspan="5" class="muted">Aún no hay ventas.</td></tr>'}`;
+  $('#table-margins').innerHTML = `
+    <tr><th>Producto</th><th>Compra</th><th>Venta</th><th>Ganas por unidad</th><th>Stock</th></tr>
+    ${g.inventario.map((x) => `<tr><td>${escapeHtml(x.name)}</td><td>${x.costPrice ? fmt(x.costPrice) : '<span class="muted">sin poner</span>'}</td><td>${fmt(x.price)}</td><td><strong>${fmt(x.gananciaUnidad)}</strong></td><td>${x.stock}</td></tr>`).join('')
+      || '<tr><td colspan="5" class="muted">Aún no hay productos.</td></tr>'}`;
 }
 
 async function loadOrdersAdmin() {
@@ -483,6 +531,13 @@ async function loadOrdersAdmin() {
       }
     });
   });
+  const sporadic = data.orders.filter((o) => o.sporadic);
+  $('#sporadic-list').innerHTML = sporadic.length ? sporadic.slice(0, 10).map((o) => `
+    <div class="history-item"><strong>${fmt(o.total)}</strong> — ${escapeHtml(o.clientName)}
+    · ${o.paidMethod === 'transferencia' ? 'Transferencia / Nequi' : 'Efectivo'}
+    <span class="muted"> · ${fmtDateTime(o.createdAt)}</span><br>
+    <span class="muted">${o.items.map((i) => `${escapeHtml(i.name)} × ${i.qty}`).join(', ')}</span></div>`).join('')
+    : '<p class="muted">Aún no hay ventas esporádicas.</p>';
 }
 
 // --- Inventario ------------------------------------------------------------
@@ -492,19 +547,23 @@ async function loadProductsAdmin() {
   products = data.products;
   settings = data.settings;
   $('#table-products').innerHTML = `
-    <tr><th></th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Inventario</th><th></th></tr>
+    <tr><th></th><th>Producto</th><th>Categoría</th><th>Compra</th><th>Venta</th><th>Inventario</th><th></th></tr>
     ${products.map((p) => `
       <tr>
         <td>${p.photo ? `<img class="thumb-small" src="${p.photo}" alt="">` : `<span class="emoji-small">${CATEGORY_EMOJI[p.category] || '📦'}</span>`}</td>
         <td>${escapeHtml(p.name)} ${p.isCombo ? '<span class="badge badge-warn">Combo</span>' : ''}</td>
         <td>${p.category}</td>
+        <td>${p.costPrice ? fmt(p.costPrice) : '<span class="muted">sin poner</span>'}</td>
         <td>${fmt(p.effectivePrice)}${p.isCombo ? ` <s class="muted">${fmt(p.price)}</s>` : ''}</td>
         <td>${p.stock <= p.lowStock ? `<span class="badge badge-warn">${p.stock} (poco)</span>` : p.stock}</td>
         <td>
           <button type="button" class="btn btn-small" data-edit="${p.id}">Editar</button>
           <button type="button" class="btn btn-small btn-danger" data-del="${p.id}">Borrar</button>
         </td>
-      </tr>`).join('') || '<tr><td colspan="6" class="muted">No hay productos. Agrega el primero arriba.</td></tr>'}`;
+      </tr>`).join('') || '<tr><td colspan="7" class="muted">No hay productos. Agrega el primero arriba.</td></tr>'}`;
+  $('#sporadic-product').innerHTML = products.filter((p) => p.available)
+    .map((p) => `<option value="${p.id}">${escapeHtml(p.name)} — ${fmt(p.effectivePrice)} (quedan ${p.stock})</option>`).join('')
+    || '<option value="">Sin productos disponibles</option>';
 
   // Opciones del combo en Ajustes
   const comboSel = $('#set-combo-product');
@@ -520,6 +579,7 @@ async function loadProductsAdmin() {
       $('#prod-name').value = p.name;
       $('#prod-category').value = p.category;
       $('#prod-price').value = p.price;
+      $('#prod-cost').value = p.costPrice || 0;
       $('#prod-stock').value = p.stock;
       $('#prod-lowstock').value = p.lowStock;
       $('#prod-photo').value = '';
@@ -576,6 +636,7 @@ $('#form-product').addEventListener('submit', async (e) => {
     name: $('#prod-name').value.trim(),
     category: $('#prod-category').value,
     price: Number($('#prod-price').value),
+    costPrice: Number($('#prod-cost').value || 0),
     stock: Number($('#prod-stock').value),
     lowStock: Number($('#prod-lowstock').value),
     photo: pendingPhoto !== null ? pendingPhoto : (prev.dataset.keepPhoto || null),
@@ -600,6 +661,7 @@ function resetProductForm() {
   $('#form-product').reset();
   $('#prod-id').value = '';
   $('#prod-lowstock').value = 5;
+  $('#prod-cost').value = 0;
   $('#prod-photo-preview').hidden = true;
   $('#prod-photo-preview').innerHTML = '';
   $('#prod-photo-preview').dataset.keepPhoto = '';
@@ -773,6 +835,26 @@ $('#btn-confirm-abono').addEventListener('click', async () => {
   }
 });
 
+$('#form-sporadic').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  showError($('#sporadic-error'), '');
+  showError($('#sporadic-ok'), '');
+  try {
+    const data = await api('/api/orders', 'POST', {
+      sporadic: true,
+      buyerName: $('#sporadic-name').value.trim(),
+      method: $('#sporadic-method').value,
+      items: [{ productId: $('#sporadic-product').value, qty: Number($('#sporadic-qty').value) }],
+    });
+    showError($('#sporadic-ok'), `Venta registrada por ${fmt(data.order.total)}. Ya sumó a tus ganancias.`);
+    $('#form-sporadic').reset();
+    $('#sporadic-qty').value = 1;
+    await Promise.all([loadStats(), loadOrdersAdmin(), loadProductsAdmin()]);
+  } catch (err) {
+    showError($('#sporadic-error'), err.message);
+  }
+});
+
 // --- Ajustes ---------------------------------------------------------------
 
 async function loadSettingsAdmin() {
@@ -782,7 +864,29 @@ async function loadSettingsAdmin() {
   $('#set-points').value = settings.pointsPer1000 || 1000;
   $('#set-day1').value = settings.quincenaDay1 || 15;
   $('#set-day2').value = settings.quincenaDay2 || 30;
+  $('#set-promo-text').value = settings.promoText || '';
+  $('#set-nequi-number').value = settings.nequiNumber || '';
+  const prev = $('#nequi-qr-preview');
+  prev.hidden = !settings.nequiQr;
+  prev.innerHTML = settings.nequiQr ? `<img src="${settings.nequiQr}" alt="QR de Nequi actual">` : '';
+  prev.dataset.keepQr = settings.nequiQr || '';
 }
+
+let pendingQr = null;
+$('#set-nequi-qr').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  pendingQr = null;
+  if (!file) return;
+  if (file.size > 500 * 1024) { toast('El QR es muy pesado (máximo ~500 KB).'); e.target.value = ''; return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    pendingQr = reader.result;
+    const prev = $('#nequi-qr-preview');
+    prev.hidden = false;
+    prev.innerHTML = `<img src="${pendingQr}" alt="Vista previa del QR">`;
+  };
+  reader.readAsDataURL(file);
+});
 
 $('#form-settings').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -796,6 +900,9 @@ $('#form-settings').addEventListener('submit', async (e) => {
       pointsPer1000: Number($('#set-points').value),
       quincenaDay1: Number($('#set-day1').value),
       quincenaDay2: Number($('#set-day2').value),
+      promoText: $('#set-promo-text').value.trim(),
+      nequiNumber: $('#set-nequi-number').value.trim(),
+      nequiQr: pendingQr !== null ? pendingQr : ($('#nequi-qr-preview').dataset.keepQr || null),
     });
     settings = data.settings;
     showError($('#settings-msg'), 'Ajustes guardados.');
