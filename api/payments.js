@@ -46,7 +46,10 @@ export default async function handler(req, res) {
     const session = await requireAuth(req, res);
     if (!session) return;
 
-    const { amount, method, kind } = req.body || {};
+    const { amount, method, kind, settle, force } = req.body || {};
+    // "Poner al día" (settle: true) va en esta misma función para no
+    // pasar el límite de 12 funciones del plan Hobby de Vercel.
+    if (settle && session.role !== 'admin') return forbidden(res);
     const requestedClientId = String(req.body?.clientId || '');
 
     // Un cliente solo puede pagar su propia cuenta: intentar pagar la
@@ -71,11 +74,25 @@ export default async function handler(req, res) {
     const payments = await getCollection('payments');
     const balance = computeBalance(clientId, orders, payments);
     if (balance <= 0) {
-      return res.status(400).json({ error: 'Este cliente no tiene saldo pendiente.' });
+      return res.status(400).json({ error: settle ? 'Este cliente ya está al día (saldo $0).' : 'Este cliente no tiene saldo pendiente.' });
+    }
+    if (settle) {
+      const pendingAmount = Object.values(payments)
+        .filter((x) => x.clientId === clientId && x.status === 'pendiente')
+        .reduce((sum, x) => sum + x.amount, 0);
+      if (pendingAmount > 0 && !force) {
+        return res.status(409).json({
+          warning: true,
+          pendingAmount,
+          error:
+            `Este cliente tiene una transferencia pendiente por $${pendingAmount.toLocaleString('es-CO')} sin confirmar. ` +
+            'Confírmala o anúlala primero, o vuelve a intentarlo para ponerlo al día de todas formas.',
+        });
+      }
     }
 
     let finalAmount = Number(amount);
-    if (kind === 'total') {
+    if (kind === 'total' || settle) {
       finalAmount = balance; // pagar todo lo que debe
     }
     if (!Number.isInteger(finalAmount) || finalAmount <= 0) {
@@ -93,7 +110,8 @@ export default async function handler(req, res) {
       clientId,
       amount: finalAmount,
       method,
-      kind: kind === 'total' ? 'total' : 'abono',
+      kind: kind === 'total' || settle ? 'total' : 'abono',
+      ...(settle ? { settle: true } : {}),
       // La transferencia queda pendiente hasta que Don Pello la confirme.
       status: method === 'transferencia' ? 'pendiente' : 'confirmado',
       createdAt: Date.now(),
