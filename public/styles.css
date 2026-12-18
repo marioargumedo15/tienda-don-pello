@@ -40,6 +40,9 @@ a { color: var(--accent); }
 .error { color: var(--danger); }
 .ok { color: var(--ok); }
 .hidden { display: none !important; }
+/* Las vistas usan display:flex/grid; sin esto, hidden no las oculta
+y se ven todas apiladas al iniciar sesión. */
+[hidden] { display: none !important; }
 
 /* ---------- Botones ---------- */
 .btn {
