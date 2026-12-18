@@ -1,0 +1,1 @@
+{"dependencies":{"@vercel/kv":"^3.0.0"},"description":"Tienda Don Pello — tiendita de dulces, papas y snacks con fiado y pago en la quincena. Lista para Vercel.","name":"tienda-don-pello","private":true,"scripts":{"icons":"node scripts/make-icons.mjs","test":"node scripts/smoke-test.mjs"},"type":"module","version":"1.0.0"}
