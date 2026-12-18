@@ -10,7 +10,6 @@ import products from '../api/products.js';
 import orders from '../api/orders.js';
 import accounts from '../api/accounts.js';
 import payments from '../api/payments.js';
-import paySettle from '../api/pay-settle.js';
 
 // Asegurar que no se use KV (memoria interna).
 delete process.env.KV_REST_API_URL;
@@ -210,10 +209,10 @@ await step('15. Admin confirma la transferencia: saldo baja a $3.000', async () 
 });
 
 await step('16. "Poner al día" en efectivo: saldo $0 y cliente Al día', async () => {
-  const res = await call(paySettle, {
+  const res = await call(payments, {
     method: 'POST',
     token: adminToken,
-    body: { clientId: clientAId, method: 'efectivo' },
+    body: { clientId: clientAId, method: 'efectivo', settle: true },
   });
   assert(res.statusCode === 201, `esperaba 201, llegó ${res.statusCode}: ${JSON.stringify(res.body)}`);
   assert(res.body.newBalance === 0, `el saldo debe ser 0, llegó ${res.body.newBalance}`);
@@ -281,10 +280,10 @@ await step('21. "Poner al día" avisa si hay transferencia pendiente (409)', asy
     token: clientBToken,
     body: { amount: 1000, method: 'transferencia', kind: 'abono' },
   });
-  const res = await call(paySettle, {
+  const res = await call(payments, {
     method: 'POST',
     token: adminToken,
-    body: { clientId: clientBId, method: 'efectivo' },
+    body: { clientId: clientBId, method: 'efectivo', settle: true },
   });
   assert(res.statusCode === 409, `esperaba 409, llegó ${res.statusCode}`);
   assert(res.body.warning === true, 'esperaba warning: true');
