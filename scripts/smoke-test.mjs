@@ -10,6 +10,8 @@ import products from '../api/products.js';
 import orders from '../api/orders.js';
 import accounts from '../api/accounts.js';
 import payments from '../api/payments.js';
+import stats from '../api/stats.js';
+import settings from '../api/settings.js';
 
 // Asegurar que no se use KV (memoria interna).
 delete process.env.KV_REST_API_URL;
@@ -125,7 +127,7 @@ await step('7. Admin crea un producto (Chocolatina, $2.500, stock 10)', async ()
   const res = await call(products, {
     method: 'POST',
     token: adminToken,
-    body: { name: 'Chocolatina Jet', category: 'dulces', price: 2500, stock: 10, lowStock: 3, photo: null },
+    body: { name: 'Chocolatina Jet', category: 'dulces', price: 2500, costPrice: 1500, stock: 10, lowStock: 3, photo: null },
   });
   assert(res.statusCode === 201, `esperaba 201, llegó ${res.statusCode}: ${JSON.stringify(res.body)}`);
   productId = res.body.product.id;
@@ -289,6 +291,37 @@ await step('21. "Poner al día" avisa si hay transferencia pendiente (409)', asy
   assert(res.body.warning === true, 'esperaba warning: true');
   assert(res.body.pendingAmount === 1000, `el pendiente debe ser 1000, llegó ${res.body.pendingAmount}`);
   return 'aviso con 409, pendiente $1.000';
+});
+
+await step('22. Venta esporádica sin cuenta: descuenta stock y no crea deuda', async () => {
+  const res = await call(orders, {
+    method: 'POST', token: adminToken,
+    body: { sporadic: true, buyerName: 'Pedro', method: 'transferencia', items: [{ productId, qty: 1 }] },
+  });
+  assert(res.statusCode === 201, `esperaba 201, llegó ${res.statusCode}: ${JSON.stringify(res.body)}`);
+  assert(res.body.order.sporadic === true && res.body.order.clientId === null, 'debe ser esporádica sin cliente');
+  return 'venta esporádica registrada';
+});
+
+await step('23. Ganancias: venta menos compra, con esporádicas', async () => {
+  const res = await call(stats, { method: 'GET', token: adminToken });
+  assert(res.statusCode === 200, `esperaba 200, llegó ${res.statusCode}`);
+  const g = res.body.ganancias;
+  assert(g && g.total.ventas > 0 && g.total.costo > 0, 'faltan ventas/costo');
+  assert(g.total.ganancia === g.total.ventas - g.total.costo, 'ganancia debe ser ventas - costo');
+  assert(g.esporadicas.ganancia === 1000, `esporádica debe ganar 1000, llegó ${g.esporadicas.ganancia}`);
+  return `ganancia total $${g.total.ganancia}`;
+});
+
+await step('24. Ajustes Nequi y promo del día', async () => {
+  const res = await call(settings, {
+    method: 'PUT', token: adminToken,
+    body: { nequiNumber: '3508222575', promoText: 'Promo de prueba' },
+  });
+  assert(res.statusCode === 200, `esperaba 200, llegó ${res.statusCode}`);
+  assert(res.body.settings.nequiNumber === '3508222575', 'falta número Nequi');
+  assert(res.body.settings.promoText === 'Promo de prueba', 'falta promo');
+  return 'Nequi y promo guardados';
 });
 
 // --- Resumen ----------------------------------------------------------------
