@@ -722,7 +722,7 @@ $('#btn-confirm-settle').addEventListener('click', async () => {
   if (!currentAccount) return;
   const method = $('#settle-method').value;
   try {
-    const data = await api('/api/pay-settle', 'POST', { clientId: currentAccount.id, method });
+    const data = await api('/api/payments', 'POST', { clientId: currentAccount.id, method, settle: true });
     showReceipt(data.receipt);
     toast(data.alDia ? 'Cliente al día. Saldo en $0.' : 'Pago registrado (transferencia pendiente de confirmación).');
     $('#settle-box').hidden = true;
@@ -732,7 +732,7 @@ $('#btn-confirm-settle').addEventListener('click', async () => {
       // Aviso de transferencia pendiente: pedir confirmación explícita.
       if (confirm(err.message + '\n\n¿Ponerlo al día de todas formas?')) {
         try {
-          const data = await api('/api/pay-settle', 'POST', { clientId: currentAccount.id, method, force: true });
+          const data = await api('/api/payments', 'POST', { clientId: currentAccount.id, method, settle: true, force: true });
           showReceipt(data.receipt);
           toast('Cliente al día. Saldo en $0.');
           $('#settle-box').hidden = true;
