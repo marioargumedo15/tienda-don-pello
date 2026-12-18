@@ -23,6 +23,7 @@ function validateProduct(body) {
   const name = String(body?.name || '').trim();
   const category = String(body?.category || 'otros').toLowerCase();
   const price = Number(body?.price);
+  const costPrice = Number(body?.costPrice ?? 0);
   const stock = Number(body?.stock);
   const lowStock = Number(body?.lowStock ?? 5);
   const photo = body?.photo ? String(body.photo) : null;
@@ -31,6 +32,9 @@ function validateProduct(body) {
   if (!CATEGORIES.includes(category)) return { error: 'Categoría no válida.' };
   if (!Number.isInteger(price) || price <= 0) {
     return { error: 'El precio debe ser un número entero mayor que 0 (en pesos).' };
+  }
+  if (!Number.isInteger(costPrice) || costPrice < 0) {
+    return { error: 'El precio de compra debe ser un número entero mayor o igual a 0.' };
   }
   if (!Number.isInteger(stock) || stock < 0) {
     return { error: 'El inventario debe ser un número entero mayor o igual a 0.' };
@@ -46,7 +50,7 @@ function validateProduct(body) {
       return { error: 'La foto es muy pesada (máximo ~500 KB). Elige una más pequeña.' };
     }
   }
-  return { value: { name, category, price, stock, lowStock, photo } };
+  return { value: { name, category, price, costPrice, stock, lowStock, photo } };
 }
 
 function withEffectivePrice(product, settings) {

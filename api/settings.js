@@ -51,6 +51,20 @@ export default async function handler(req, res) {
       patch.quincenaDay2 = v;
     }
 
+    if (body.nequiNumber !== undefined) {
+      patch.nequiNumber = String(body.nequiNumber || '').replace(/\D/g, '').slice(0, 15);
+    }
+    if (body.nequiQr !== undefined) {
+      const qr = body.nequiQr ? String(body.nequiQr) : null;
+      if (qr && (!qr.startsWith('data:image/') || qr.length > 700000)) {
+        return res.status(400).json({ error: 'El código QR debe ser una imagen de máximo ~500 KB.' });
+      }
+      patch.nequiQr = qr;
+    }
+    if (body.promoText !== undefined) {
+      patch.promoText = String(body.promoText || '').trim().slice(0, 200);
+    }
+
     const settings = await saveSettings(patch);
     return res.status(200).json({ settings });
   }

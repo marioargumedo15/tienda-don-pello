@@ -14,6 +14,9 @@ export const DEFAULT_SETTINGS = {
   comboPrice: 0, // precio promocional del combo
   quincenaDay1: 15, // primer día de pago de la quincena
   quincenaDay2: 30, // segundo día de pago (30 o 31 según el mes)
+  nequiNumber: '', // número Nequi para pagos por transferencia
+  nequiQr: null, // foto del código QR de Nequi (data URL) o null
+  promoText: '', // texto de la promo del día que ven los clientes
 };
 
 export async function getSettings() {

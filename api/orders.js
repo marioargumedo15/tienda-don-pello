@@ -17,7 +17,7 @@ const STATUSES = ['pendiente', 'entregado', 'cancelado'];
 function publicOrder(order, clients) {
   return {
     ...order,
-    clientName: clients[order.clientId]?.name || 'Cliente',
+    clientName: clients[order.clientId]?.name || order.buyerName || 'Venta esporádica',
     clientPhone: clients[order.clientId]?.phone || '',
   };
 }
@@ -46,9 +46,11 @@ export default async function handler(req, res) {
   if (req.method === 'POST') {
     const session = await requireAuth(req, res);
     if (!session) return;
-    if (session.role !== 'client') {
-      return forbidden(res); // los pedidos los hacen los clientes
+    const sporadic = session.role === 'admin' && req.body?.sporadic === true;
+    if (session.role !== 'client' && !sporadic) {
+      return forbidden(res); // pedidos de clientes, o venta esporádica del admin
     }
+    const sporadicMethod = req.body?.method === 'transferencia' ? 'transferencia' : 'efectivo';
     const items = req.body?.items;
     if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ error: 'El pedido está vacío.' });
@@ -71,7 +73,7 @@ export default async function handler(req, res) {
         });
       }
       const price = effectivePrice(product, settings);
-      lines.push({ productId: product.id, name: product.name, price, qty });
+      lines.push({ productId: product.id, name: product.name, price, costPrice: product.costPrice || 0, qty });
       total += price * qty;
     }
 
@@ -83,14 +85,26 @@ export default async function handler(req, res) {
 
     const orders = await getCollection('orders');
     const id = newId();
-    orders[id] = {
-      id,
-      clientId: session.userId,
-      items: lines,
-      total,
-      status: 'pendiente',
-      createdAt: Date.now(),
-    };
+    orders[id] = sporadic
+      ? {
+          id,
+          clientId: null,
+          buyerName: String(req.body?.buyerName || '').trim().slice(0, 60) || 'Venta esporádica',
+          sporadic: true,
+          paidMethod: sporadicMethod,
+          items: lines,
+          total,
+          status: 'entregado',
+          createdAt: Date.now(),
+        }
+      : {
+          id,
+          clientId: session.userId,
+          items: lines,
+          total,
+          status: 'pendiente',
+          createdAt: Date.now(),
+        };
     await saveCollection('orders', orders);
 
     return res.status(201).json({ order: orders[id] });

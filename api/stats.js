@@ -62,8 +62,48 @@ export default async function handler(req, res) {
 
   const recentOrders = allOrders.slice(0, 10).map((o) => ({
     ...o,
-    clientName: clients[o.clientId]?.name || 'Cliente',
+    clientName: clients[o.clientId]?.name || o.buyerName || 'Venta esporádica',
   }));
+
+  // Ganancias: venta - costo, con el precio de compra guardado en cada
+  // línea del pedido. Incluye ventas esporádicas. Pedidos viejos sin
+  // costo cuentan costo $0 hasta que se les ponga precio de compra.
+  function profitOf(list) {
+    let ventas = 0, costo = 0, unidades = 0;
+    for (const order of list) {
+      if (order.status === 'cancelado') continue;
+      ventas += order.total;
+      for (const line of order.items) {
+        costo += (line.costPrice || 0) * line.qty;
+        unidades += line.qty;
+      }
+    }
+    return { ventas, costo, ganancia: ventas - costo, unidades,
+      margen: ventas > 0 ? Math.round(((ventas - costo) / ventas) * 100) : 0 };
+  }
+  const gananciasPorProducto = {};
+  for (const order of allOrders) {
+    if (order.status === 'cancelado') continue;
+    for (const line of order.items) {
+      const g = gananciasPorProducto[line.productId] ||= {
+        productId: line.productId, name: line.name, qty: 0, ventas: 0, costo: 0, ganancia: 0 };
+      g.qty += line.qty;
+      g.ventas += line.price * line.qty;
+      g.costo += (line.costPrice || 0) * line.qty;
+      g.ganancia = g.ventas - g.costo;
+    }
+  }
+  const ganancias = {
+    total: profitOf(allOrders),
+    hoy: profitOf(allOrders.filter((o) => o.createdAt >= todayStart)),
+    esporadicas: profitOf(allOrders.filter((o) => o.sporadic)),
+    porProducto: Object.values(gananciasPorProducto).sort((a, b) => b.ganancia - a.ganancia),
+    inventario: Object.values(products).map((p) => ({
+      id: p.id, name: p.name, stock: p.stock,
+      costPrice: p.costPrice || 0, price: p.price,
+      gananciaUnidad: p.price - (p.costPrice || 0),
+    })).sort((a, b) => a.name.localeCompare(b.name, 'es')),
+  };
 
   return res.status(200).json({
     kpis: {
@@ -75,5 +115,6 @@ export default async function handler(req, res) {
     recentOrders,
     bestSellers,
     pocoStock,
+    ganancias,
   });
 }
