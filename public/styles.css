@@ -1,0 +1,335 @@
+/* Tienda Don Pello — estilo SilverLogix: menú azul oscuro, fondo claro,
+   tarjetas blancas, fuente Bellota en trazo ligero (300/400, sin negrita). */
+
+:root {
+  --navy: #0b2a4a;
+  --navy-2: #123a5c;
+  --navy-3: #1a4a75;
+  --bg: #f4f6f8;
+  --card: #ffffff;
+  --text: #1c2b39;
+  --muted: #6b7d8f;
+  --border: #e2e8ee;
+  --accent: #2e86c1;
+  --ok: #1e7d4f;
+  --warn: #b7791f;
+  --danger: #b03a2e;
+  --radius: 12px;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  font-family: 'Bellota', 'Segoe UI', system-ui, sans-serif;
+  font-weight: 300;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+h1, h2, h3, h4 { font-weight: 400; margin: 0 0 0.5rem; }
+p { margin: 0 0 0.6rem; }
+button, input, select { font-family: inherit; font-weight: 300; font-size: 1rem; }
+
+a { color: var(--accent); }
+
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.error { color: var(--danger); }
+.ok { color: var(--ok); }
+.hidden { display: none !important; }
+
+/* ---------- Botones ---------- */
+.btn {
+  background: var(--navy-2);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.55rem 1.1rem;
+  cursor: pointer;
+}
+.btn:hover { background: var(--navy-3); }
+.btn-primary { background: var(--accent); }
+.btn-primary:hover { background: #2471a3; }
+.btn-ghost { background: transparent; color: var(--navy-2); border: 1px solid var(--border); }
+.btn-ghost:hover { background: #eef2f5; }
+.btn-block { width: 100%; margin-top: 0.5rem; }
+.btn-small { padding: 0.35rem 0.7rem; font-size: 0.9rem; }
+.btn-danger { background: var(--danger); }
+.link { background: none; border: none; color: var(--accent); cursor: pointer; padding: 0; font-size: 1rem; text-decoration: underline; }
+.btn:disabled { opacity: 0.55; cursor: default; }
+
+/* ---------- Formularios ---------- */
+label { display: block; font-weight: 400; margin: 0.7rem 0 0.25rem; }
+input, select {
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+}
+input:focus, select:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+.inline-form label { margin-top: 0.5rem; }
+.inline-form .btn { margin-top: 0.8rem; }
+.form-actions { display: flex; gap: 0.6rem; margin-top: 1rem; flex-wrap: wrap; }
+
+/* ---------- Tarjetas ---------- */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.2rem;
+  margin-bottom: 1rem;
+  box-shadow: 0 1px 3px rgba(11, 42, 74, 0.06);
+}
+.section-head { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+
+/* ---------- Login ---------- */
+#view-login {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: linear-gradient(160deg, var(--navy) 0%, var(--navy-2) 55%, #1c5a8a 100%);
+}
+.login-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 2rem 1.8rem;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+.login-logo { font-size: 3rem; text-align: center; }
+.login-card h1 { text-align: center; color: var(--navy); }
+.login-sub { text-align: center; color: var(--muted); }
+.login-help { text-align: center; margin-top: 1rem; }
+
+/* ---------- Barra superior (cliente) ---------- */
+.topbar {
+  background: var(--navy);
+  color: #fff;
+  padding: 0.8rem 1.2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.brand { font-weight: 400; font-size: 1.15rem; }
+.topbar-user { display: flex; align-items: center; gap: 0.8rem; }
+.topbar .btn-ghost { color: #fff; border-color: rgba(255, 255, 255, 0.4); }
+
+.client-wrap { max-width: 980px; margin: 0 auto; padding: 1rem; }
+.client-balance { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.big-money { font-size: 2rem; font-weight: 400; color: var(--navy); margin: 0; }
+.points { font-size: 1.4rem; font-weight: 400; margin: 0; }
+
+.combo-banner {
+  background: #fff8e1;
+  border: 1px solid #f0d48a;
+  border-radius: var(--radius);
+  padding: 0.8rem 1rem;
+  margin-bottom: 1rem;
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* ---------- Catálogo ---------- */
+.catalog {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0.9rem;
+}
+.product-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.8rem;
+  text-align: center;
+  background: #fff;
+}
+.product-card.out { opacity: 0.65; }
+.product-thumb {
+  width: 100%;
+  height: 110px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #eef2f5;
+}
+.product-emoji {
+  height: 110px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3.2rem;
+  background: #eef2f5;
+  border-radius: 8px;
+}
+.product-name { font-weight: 400; margin: 0.5rem 0 0.1rem; }
+.product-price { color: var(--navy); font-weight: 400; font-size: 1.1rem; margin: 0; }
+.product-price s { color: var(--muted); font-size: 0.9rem; margin-right: 0.4rem; }
+.badge {
+  display: inline-block;
+  font-size: 0.8rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 20px;
+  margin-top: 0.3rem;
+}
+.badge-ok { background: #e3f2e9; color: var(--ok); }
+.badge-warn { background: #fdf3dd; color: var(--warn); }
+.badge-bad { background: #fbe9e7; color: var(--danger); }
+.badge-info { background: #e3eef7; color: var(--navy-2); }
+.qty-row { display: flex; gap: 0.4rem; justify-content: center; align-items: center; margin-top: 0.6rem; }
+.qty-row button { width: 2rem; height: 2rem; padding: 0; border-radius: 6px; }
+.qty-row span { min-width: 1.6rem; text-align: center; font-weight: 400; }
+
+/* ---------- Carrito / listas ---------- */
+.cart-list { list-style: none; padding: 0; margin: 0 0 0.8rem; }
+.cart-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.cart-total { font-size: 1.15rem; }
+.history-item {
+  border-bottom: 1px solid var(--border);
+  padding: 0.6rem 0;
+}
+.history-item:last-child { border-bottom: none; }
+
+/* ---------- Tablas ---------- */
+.table-wrap { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.table th, .table td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.table th { color: var(--muted); font-weight: 400; }
+.table tr:hover td { background: #f8fafc; }
+
+/* ---------- Admin (SilverLogix) ---------- */
+.admin-layout { display: flex; min-height: 100vh; }
+.sidebar {
+  background: var(--navy);
+  color: #fff;
+  width: 230px;
+  min-height: 100vh;
+  padding: 1rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+.sidebar-brand { font-size: 1.25rem; font-weight: 400; padding: 0.4rem 0.6rem 1.2rem; }
+.sidebar nav { display: flex; flex-direction: column; gap: 0.3rem; }
+.nav-item {
+  background: transparent;
+  color: #cfe0ee;
+  border: none;
+  text-align: left;
+  padding: 0.65rem 0.8rem;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 1rem;
+}
+.nav-item:hover { background: var(--navy-2); color: #fff; }
+.nav-item.active { background: var(--accent); color: #fff; }
+.sidebar-logout { margin-top: auto; color: #fff; border-color: rgba(255, 255, 255, 0.4); }
+
+.admin-main { flex: 1; padding: 1.2rem; min-width: 0; }
+.admin-main h2 { color: var(--navy); font-size: 1.5rem; }
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 1rem;
+}
+.kpi { margin-bottom: 0; }
+.kpi-value { font-size: 1.7rem; font-weight: 400; color: var(--navy); margin: 0; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+@media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } }
+
+.product-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+.product-form label:nth-child(n) { grid-column: auto; }
+@media (max-width: 600px) { .product-form { grid-template-columns: 1fr; } }
+.photo-preview img { max-width: 160px; border-radius: 8px; margin-top: 0.5rem; }
+
+.settle-box {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  margin: 0.8rem 0;
+}
+.account-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; margin: 0.8rem 0; }
+.thumb-small { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; vertical-align: middle; }
+.emoji-small { font-size: 1.6rem; }
+
+/* ---------- Modal comprobante ---------- */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 42, 74, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 50;
+}
+.modal-card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 1.6rem;
+  max-width: 440px;
+  width: 100%;
+}
+.modal-card h2 { color: var(--navy); }
+.receipt-row { display: flex; justify-content: space-between; padding: 0.35rem 0; border-bottom: 1px dashed var(--border); }
+.receipt-row:last-child { border-bottom: none; }
+
+/* ---------- Toast ---------- */
+.toast {
+  position: fixed;
+  bottom: 1.2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--navy);
+  color: #fff;
+  padding: 0.7rem 1.2rem;
+  border-radius: 8px;
+  z-index: 100;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+/* ---------- Móvil: menú arriba ---------- */
+@media (max-width: 760px) {
+  .admin-layout { flex-direction: column; }
+  .sidebar {
+    width: 100%;
+    min-height: 0;
+    height: auto;
+    position: static;
+    padding: 0.7rem;
+  }
+  .sidebar-brand { padding-bottom: 0.5rem; }
+  .sidebar nav { flex-direction: row; overflow-x: auto; gap: 0.4rem; }
+  .nav-item { white-space: nowrap; }
+  .sidebar-logout { display: none; }
+  .admin-main { padding: 0.9rem; }
+}
+
+/* ---------- Impresión del comprobante ---------- */
+@media print {
+  body * { visibility: hidden; }
+  #receipt-modal, #receipt-modal * { visibility: visible; }
+  #receipt-modal { position: static; background: none; }
+  .modal-card { box-shadow: none; max-width: none; }
+  .form-actions { display: none; }
+}

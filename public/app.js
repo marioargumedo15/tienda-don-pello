@@ -1,0 +1,837 @@
+// Tienda Don Pello — lógica del navegador (sin frameworks).
+// Habla con la API en /api/* enviando el token de sesión como
+// Authorization: Bearer <token>. El token se guarda en localStorage.
+
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+// Pesos colombianos sin decimales: $12.500
+const fmt = (n) => '$' + Number(n || 0).toLocaleString('es-CO');
+const fmtDate = (ts) =>
+  new Date(ts).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
+const fmtDateTime = (ts) =>
+  new Date(ts).toLocaleString('es-CO', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+const CATEGORY_EMOJI = {
+  dulces: '🍭',
+  papas: '🍟',
+  bebidas: '🥤',
+  galletas: '🍪',
+  otros: '📦',
+};
+const ORDER_STATUS = { pendiente: 'Pendiente', entregado: 'Entregado', cancelado: 'Cancelado' };
+const PAY_STATUS = { pendiente: 'Pendiente de confirmación', confirmado: 'Confirmado', anulado: 'Anulado' };
+
+let token = localStorage.getItem('tdp_token') || null;
+let me = null; // { role, user }
+let products = [];
+let settings = {};
+let cart = {}; // productId -> qty
+let adminAccounts = [];
+let currentAccount = null; // cuenta abierta en Cuentas (admin)
+
+// --- Utilidades ------------------------------------------------------------
+
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.hidden = true; }, 3500);
+}
+
+function showError(el, msg) {
+  el.textContent = msg || '';
+  el.hidden = !msg;
+}
+
+async function api(path, method = 'GET', body = null) {
+  const res = await fetch(path, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+    },
+    body: body ? JSON.stringify(body) : null,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error || 'Ocurrió un error.');
+    err.status = res.status;
+    err.data = data;
+    throw err;
+  }
+  return data;
+}
+
+function setToken(t) {
+  token = t;
+  if (t) localStorage.setItem('tdp_token', t);
+  else localStorage.removeItem('tdp_token');
+}
+
+function showView(name) {
+  $('#view-login').hidden = name !== 'login';
+  $('#view-client').hidden = name !== 'client';
+  $('#view-admin').hidden = name !== 'admin';
+}
+
+// --- Inicio de sesión ------------------------------------------------------
+
+$('#form-login').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const identifier = $('#login-id').value.trim();
+  const password = $('#login-pass').value;
+  showError($('#login-error'), '');
+  try {
+    const data = await api('/api/auth/login', 'POST', { identifier, password });
+    if (data.needsSetup) {
+      // Primera vez del administrador: crear su clave.
+      $('#form-login').hidden = true;
+      $('#form-register').hidden = true;
+      $('#form-setup-admin').hidden = false;
+      toast('Primera vez: crea tu clave de administrador.');
+      return;
+    }
+    setToken(data.token);
+    await enterApp();
+  } catch (err) {
+    showError($('#login-error'), err.message);
+  }
+});
+
+$('#show-register').addEventListener('click', () => {
+  $('#form-login').hidden = true;
+  $('#form-register').hidden = false;
+  $('#form-setup-admin').hidden = true;
+});
+$('#hide-register').addEventListener('click', () => {
+  $('#form-register').hidden = true;
+  $('#form-login').hidden = false;
+});
+
+$('#form-register').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  showError($('#register-error'), '');
+  showError($('#register-ok'), '');
+  try {
+    const data = await api('/api/auth/register', 'POST', {
+      name: $('#reg-name').value.trim(),
+      phone: $('#reg-phone').value.trim(),
+      pin: $('#reg-pin').value.trim(),
+    });
+    showError($('#register-ok'), data.message + ' Ya puedes iniciar sesión.');
+    $('#form-register').reset();
+  } catch (err) {
+    showError($('#register-error'), err.message);
+  }
+});
+
+$('#form-setup-admin').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  showError($('#setup-error'), '');
+  const pw = $('#setup-pass').value;
+  try {
+    await api('/api/auth/setup-admin', 'POST', { password: pw, confirm: $('#setup-pass2').value });
+    // Clave creada: entrar con ella de inmediato.
+    const data = await api('/api/auth/login', 'POST', { identifier: '@ARGUMEDO', password: pw });
+    setToken(data.token);
+    await enterApp();
+    toast('Clave creada. Bienvenido, Don Pello.');
+  } catch (err) {
+    showError($('#setup-error'), err.message);
+  }
+});
+
+async function logout() {
+  try { await api('/api/auth/logout', 'POST'); } catch { /* da igual */ }
+  setToken(null);
+  me = null;
+  cart = {};
+  $('#form-login').hidden = false;
+  $('#form-register').hidden = true;
+  $('#form-setup-admin').hidden = true;
+  showView('login');
+}
+$('#client-logout').addEventListener('click', logout);
+$('#admin-logout').addEventListener('click', logout);
+
+async function enterApp() {
+  me = await api('/api/auth/me');
+  if (me.role === 'admin') {
+    showView('admin');
+    await loadAdmin();
+  } else {
+    showView('client');
+    $('#client-name').textContent = me.user.name;
+    await loadClient();
+  }
+}
+
+// --- Comprobante -----------------------------------------------------------
+
+function showReceipt(receipt) {
+  const status = receipt.status === 'pendiente'
+    ? 'Pendiente de confirmación'
+    : receipt.status === 'confirmado' ? 'Confirmado' : 'Anulado';
+  $('#receipt-body').innerHTML = `
+    <div class="receipt-row"><span>Fecha</span><strong>${fmtDateTime(receipt.date)}</strong></div>
+    <div class="receipt-row"><span>Cliente</span><strong>${escapeHtml(receipt.clientName)}</strong></div>
+    <div class="receipt-row"><span>Celular</span><strong>${escapeHtml(receipt.clientPhone || '')}</strong></div>
+    <div class="receipt-row"><span>Tipo</span><strong>${receipt.kind === 'total' ? 'Pago total (poner al día)' : 'Abono'}</strong></div>
+    <div class="receipt-row"><span>Método</span><strong>${receipt.method === 'efectivo' ? 'Efectivo' : 'Transferencia'}</strong></div>
+    <div class="receipt-row"><span>Estado</span><strong>${status}</strong></div>
+    <div class="receipt-row"><span>Monto</span><strong>${fmt(receipt.amount)}</strong></div>
+    <div class="receipt-row"><span>Comprobante</span><strong>#${String(receipt.id).slice(0, 8)}</strong></div>`;
+  $('#receipt-modal').hidden = false;
+}
+$('#btn-close-receipt').addEventListener('click', () => { $('#receipt-modal').hidden = true; });
+$('#btn-print-receipt').addEventListener('click', () => window.print());
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
+}
+
+// ===========================================================================
+//  VISTA DEL CLIENTE
+// ===========================================================================
+
+async function loadClient() {
+  const [prodData, accountData] = await Promise.all([
+    api('/api/products'),
+    api('/api/accounts'),
+  ]);
+  products = prodData.products;
+  settings = prodData.settings;
+  renderClientHeader(accountData.account);
+  renderCatalog();
+  renderClientOrders(accountData.account.orders);
+  renderClientPayments(accountData.account.payments);
+}
+
+function renderClientHeader(account) {
+  $('#client-balance').textContent = fmt(account.balance);
+  $('#client-points').textContent = account.points;
+  $('#client-points-note').textContent =
+    `1 punto por cada $${Number(settings.pointsPer1000 || 1000).toLocaleString('es-CO')} comprados.`;
+  $('#client-aldia').hidden = !account.alDia;
+  const next = me.user.nextPayment;
+  $('#client-next-pay').textContent = next
+    ? `Próximo pago: quincena del ${next.label}`
+    : '';
+  // Combo del día
+  const combo = products.find((p) => p.isCombo);
+  if (combo) {
+    $('#combo-banner').hidden = false;
+    $('#combo-name').textContent = combo.name;
+    $('#combo-price').textContent = `${fmt(combo.effectivePrice)} (antes ${fmt(combo.price)})`;
+  } else {
+    $('#combo-banner').hidden = true;
+  }
+}
+
+function renderCatalog() {
+  const wrap = $('#catalog');
+  wrap.innerHTML = '';
+  if (!products.length) {
+    wrap.innerHTML = '<p class="muted">Aún no hay productos en la tienda.</p>';
+    return;
+  }
+  for (const p of products) {
+    const card = document.createElement('div');
+    card.className = 'product-card' + (p.available ? '' : ' out');
+    const thumb = p.photo
+      ? `<img class="product-thumb" src="${p.photo}" alt="${escapeHtml(p.name)}">`
+      : `<div class="product-emoji">${CATEGORY_EMOJI[p.category] || '📦'}</div>`;
+    card.innerHTML = `
+      ${thumb}
+      <p class="product-name">${escapeHtml(p.name)}</p>
+      <p class="product-price">${p.isCombo ? `<s>${fmt(p.price)}</s>` : ''}${fmt(p.effectivePrice)}</p>
+      ${p.isCombo ? '<span class="badge badge-warn">🔥 Combo del día</span>' : ''}
+      ${p.available
+        ? `<span class="badge badge-ok">Disponible (${p.stock})</span>`
+        : '<span class="badge badge-bad">Agotado</span>'}
+      <div class="qty-row">
+        <button type="button" data-act="dec" ${p.available ? '' : 'disabled'}>−</button>
+        <span data-qty>${cart[p.id] || 0}</span>
+        <button type="button" data-act="inc" ${p.available ? '' : 'disabled'}>+</button>
+      </div>`;
+    card.querySelector('[data-act="inc"]').addEventListener('click', () => {
+      if ((cart[p.id] || 0) >= p.stock) { toast(`Solo quedan ${p.stock} de ${p.name}.`); return; }
+      cart[p.id] = (cart[p.id] || 0) + 1;
+      renderCatalog();
+      renderCart();
+    });
+    card.querySelector('[data-act="dec"]').addEventListener('click', () => {
+      if (!cart[p.id]) return;
+      cart[p.id] -= 1;
+      if (cart[p.id] <= 0) delete cart[p.id];
+      renderCatalog();
+      renderCart();
+    });
+    wrap.appendChild(card);
+  }
+}
+
+function cartItems() {
+  return Object.entries(cart)
+    .map(([productId, qty]) => {
+      const p = products.find((x) => x.id === productId);
+      return p ? { productId, qty, name: p.name, price: p.effectivePrice } : null;
+    })
+    .filter(Boolean);
+}
+
+function renderCart() {
+  const items = cartItems();
+  $('#cart-section').hidden = items.length === 0;
+  const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+  $('#cart-total').textContent = fmt(total);
+  $('#cart-list').innerHTML = items
+    .map((i) => `<li><span>${escapeHtml(i.name)} × ${i.qty}</span><strong>${fmt(i.price * i.qty)}</strong></li>`)
+    .join('');
+}
+
+$('#btn-clear-cart').addEventListener('click', () => { cart = {}; renderCatalog(); renderCart(); });
+
+$('#btn-place-order').addEventListener('click', async () => {
+  const items = cartItems().map((i) => ({ productId: i.productId, qty: i.qty }));
+  if (!items.length) return;
+  try {
+    await api('/api/orders', 'POST', { items });
+    cart = {};
+    renderCatalog();
+    renderCart();
+    toast('Pedido registrado. Se sumó a tu cuenta.');
+    await loadClient();
+  } catch (err) {
+    toast(err.message);
+  }
+});
+
+$('#btn-repeat-order').addEventListener('click', async () => {
+  try {
+    const data = await api('/api/orders');
+    const last = data.orders.find((o) => o.status !== 'cancelado');
+    if (!last) { toast('Aún no tienes pedidos para repetir.'); return; }
+    cart = {};
+    for (const line of last.items) {
+      const p = products.find((x) => x.id === line.productId);
+      if (p && p.available) cart[line.productId] = Math.min(line.qty, p.stock);
+    }
+    if (!Object.keys(cart).length) { toast('Los productos de tu último pedido están agotados.'); return; }
+    renderCatalog();
+    renderCart();
+    toast('Último pedido cargado en el carrito.');
+    $('#cart-section').scrollIntoView({ behavior: 'smooth' });
+  } catch (err) {
+    toast(err.message);
+  }
+});
+
+function renderClientOrders(orders) {
+  const wrap = $('#client-orders');
+  if (!orders.length) { wrap.innerHTML = '<p class="muted">Aún no tienes pedidos.</p>'; return; }
+  wrap.innerHTML = orders.map((o) => `
+    <div class="history-item">
+      <strong>${fmt(o.total)}</strong> — ${ORDER_STATUS[o.status] || o.status}
+      <span class="muted"> · ${fmtDateTime(o.createdAt)}</span><br>
+      <span class="muted">${o.items.map((i) => `${escapeHtml(i.name)} × ${i.qty}`).join(', ')}</span>
+    </div>`).join('');
+}
+
+function renderClientPayments(payments) {
+  const wrap = $('#client-payments');
+  if (!payments.length) { wrap.innerHTML = '<p class="muted">Aún no tienes pagos registrados.</p>'; return; }
+  wrap.innerHTML = payments.map((p) => `
+    <div class="history-item">
+      <strong>${fmt(p.amount)}</strong> — ${p.method === 'efectivo' ? 'Efectivo' : 'Transferencia'}
+      · ${p.kind === 'total' ? 'Pago total' : 'Abono'}
+      · <span class="badge ${p.status === 'confirmado' ? 'badge-ok' : p.status === 'pendiente' ? 'badge-warn' : 'badge-bad'}">${PAY_STATUS[p.status]}</span>
+      <span class="muted"> · ${fmtDateTime(p.createdAt)}</span>
+      <button type="button" class="link" data-receipt="${p.id}">Ver comprobante</button>
+    </div>`).join('');
+  wrap.querySelectorAll('[data-receipt]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const p = payments.find((x) => x.id === btn.dataset.receipt);
+      if (!p) return;
+      showReceipt({
+        id: p.id,
+        date: new Date(p.createdAt).toISOString(),
+        clientName: me.user.name,
+        clientPhone: me.user.phone,
+        method: p.method,
+        amount: p.amount,
+        kind: p.kind,
+        status: p.status,
+      });
+    });
+  });
+}
+
+$('#form-client-payment').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  showError($('#client-pay-error'), '');
+  showError($('#client-pay-ok'), '');
+  try {
+    const data = await api('/api/payments', 'POST', {
+      amount: Number($('#client-pay-amount').value),
+      method: $('#client-pay-method').value,
+      kind: 'abono',
+    });
+    showError($('#client-pay-ok'), data.payment.status === 'pendiente'
+      ? 'Abono registrado como transferencia pendiente. Don Pello debe confirmarlo.'
+      : 'Abono registrado.');
+    $('#form-client-payment').reset();
+    showReceipt(data.receipt);
+    await loadClient();
+  } catch (err) {
+    showError($('#client-pay-error'), err.message);
+  }
+});
+
+$('#form-client-pin').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  showError($('#client-pin-msg'), '');
+  try {
+    await api('/api/auth/change-password', 'POST', {
+      current: $('#client-pin-current').value,
+      next: $('#client-pin-new').value,
+      confirm: $('#client-pin-confirm').value,
+    });
+    showError($('#client-pin-msg'), 'PIN actualizado.');
+    $('#form-client-pin').reset();
+  } catch (err) {
+    showError($('#client-pin-msg'), err.message);
+    $('#client-pin-msg').className = 'error';
+    setTimeout(() => { $('#client-pin-msg').className = 'ok'; }, 4000);
+  }
+});
+
+// ===========================================================================
+//  VISTA DEL ADMINISTRADOR
+// ===========================================================================
+
+$$('.nav-item').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    $$('.nav-item').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    $$('.admin-section').forEach((s) => { s.hidden = true; });
+    $('#admin-' + btn.dataset.section).hidden = false;
+  });
+});
+
+async function loadAdmin() {
+  await Promise.all([loadStats(), loadOrdersAdmin(), loadProductsAdmin(), loadAccountsAdmin(), loadSettingsAdmin()]);
+}
+
+async function loadStats() {
+  const data = await api('/api/stats');
+  $('#kpi-total').textContent = fmt(data.kpis.totalPorCobrar);
+  $('#kpi-clients').textContent = data.kpis.clientesQueDeben;
+  $('#kpi-orders').textContent = data.kpis.pedidosHoy;
+  $('#kpi-lowstock').textContent = data.kpis.pocoStockCount;
+
+  $('#table-recent-orders').innerHTML = `
+    <tr><th>Cliente</th><th>Productos</th><th>Total</th><th>Estado</th><th>Fecha</th></tr>
+    ${data.recentOrders.map((o) => `
+      <tr>
+        <td>${escapeHtml(o.clientName)}</td>
+        <td>${o.items.map((i) => `${escapeHtml(i.name)} × ${i.qty}`).join(', ')}</td>
+        <td>${fmt(o.total)}</td>
+        <td>${ORDER_STATUS[o.status]}</td>
+        <td>${fmtDateTime(o.createdAt)}</td>
+      </tr>`).join('') || '<tr><td colspan="5" class="muted">Aún no hay pedidos.</td></tr>'}`;
+
+  $('#best-sellers').innerHTML = data.bestSellers.length
+    ? data.bestSellers.map((b) => `<div class="history-item">${escapeHtml(b.name)} — <strong>${b.qty} vendidos</strong></div>`).join('')
+    : '<p class="muted">Aún no hay ventas.</p>';
+
+  $('#low-stock-list').innerHTML = data.pocoStock.length
+    ? data.pocoStock.map((p) => `<div class="history-item">${escapeHtml(p.name)} — quedan <strong>${p.stock}</strong> (aviso en ${p.lowStock})</div>`).join('')
+    : '<p class="muted">Todo el inventario está bien.</p>';
+}
+
+async function loadOrdersAdmin() {
+  const data = await api('/api/orders');
+  $('#table-orders').innerHTML = `
+    <tr><th>Cliente</th><th>Productos</th><th>Total</th><th>Estado</th><th>Fecha</th><th></th></tr>
+    ${data.orders.map((o) => `
+      <tr>
+        <td>${escapeHtml(o.clientName)}</td>
+        <td>${o.items.map((i) => `${escapeHtml(i.name)} × ${i.qty}`).join(', ')}</td>
+        <td>${fmt(o.total)}</td>
+        <td>
+          <select data-order-status="${o.id}">
+            ${Object.entries(ORDER_STATUS).map(([v, l]) => `<option value="${v}" ${o.status === v ? 'selected' : ''}>${l}</option>`).join('')}
+          </select>
+        </td>
+        <td>${fmtDateTime(o.createdAt)}</td>
+        <td></td>
+      </tr>`).join('') || '<tr><td colspan="6" class="muted">Aún no hay pedidos.</td></tr>'}`;
+  $$('#table-orders [data-order-status]').forEach((sel) => {
+    sel.addEventListener('change', async () => {
+      try {
+        await api('/api/orders', 'PUT', { id: sel.dataset.orderStatus, status: sel.value });
+        toast('Pedido actualizado.');
+        await loadStats();
+      } catch (err) {
+        toast(err.message);
+        await loadOrdersAdmin();
+      }
+    });
+  });
+}
+
+// --- Inventario ------------------------------------------------------------
+
+async function loadProductsAdmin() {
+  const data = await api('/api/products');
+  products = data.products;
+  settings = data.settings;
+  $('#table-products').innerHTML = `
+    <tr><th></th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Inventario</th><th></th></tr>
+    ${products.map((p) => `
+      <tr>
+        <td>${p.photo ? `<img class="thumb-small" src="${p.photo}" alt="">` : `<span class="emoji-small">${CATEGORY_EMOJI[p.category] || '📦'}</span>`}</td>
+        <td>${escapeHtml(p.name)} ${p.isCombo ? '<span class="badge badge-warn">Combo</span>' : ''}</td>
+        <td>${p.category}</td>
+        <td>${fmt(p.effectivePrice)}${p.isCombo ? ` <s class="muted">${fmt(p.price)}</s>` : ''}</td>
+        <td>${p.stock <= p.lowStock ? `<span class="badge badge-warn">${p.stock} (poco)</span>` : p.stock}</td>
+        <td>
+          <button type="button" class="btn btn-small" data-edit="${p.id}">Editar</button>
+          <button type="button" class="btn btn-small btn-danger" data-del="${p.id}">Borrar</button>
+        </td>
+      </tr>`).join('') || '<tr><td colspan="6" class="muted">No hay productos. Agrega el primero arriba.</td></tr>'}`;
+
+  // Opciones del combo en Ajustes
+  const comboSel = $('#set-combo-product');
+  comboSel.innerHTML = '<option value="">— Sin combo —</option>' +
+    products.map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+  if (settings.comboProductId) comboSel.value = settings.comboProductId;
+
+  $$('#table-products [data-edit]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const p = products.find((x) => x.id === btn.dataset.edit);
+      if (!p) return;
+      $('#prod-id').value = p.id;
+      $('#prod-name').value = p.name;
+      $('#prod-category').value = p.category;
+      $('#prod-price').value = p.price;
+      $('#prod-stock').value = p.stock;
+      $('#prod-lowstock').value = p.lowStock;
+      $('#prod-photo').value = '';
+      const prev = $('#prod-photo-preview');
+      prev.hidden = !p.photo;
+      prev.innerHTML = p.photo ? `<img src="${p.photo}" alt="Foto actual">` : '';
+      prev.dataset.keepPhoto = p.photo || '';
+      $('#product-form-title').textContent = 'Editar producto';
+      $('#btn-cancel-edit').hidden = false;
+      $('#form-product').scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+  $$('#table-products [data-del]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('¿Borrar este producto?')) return;
+      try {
+        await api('/api/products?'+ new URLSearchParams({ id: btn.dataset.del }), 'DELETE');
+        toast('Producto borrado.');
+        await loadProductsAdmin();
+        await loadStats();
+      } catch (err) { toast(err.message); }
+    });
+  });
+}
+
+let pendingPhoto = null; // data URL de la foto elegida (si la hay)
+
+$('#prod-photo').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  showError($('#product-error'), '');
+  pendingPhoto = null;
+  const prev = $('#prod-photo-preview');
+  if (!file) { prev.hidden = true; prev.innerHTML = ''; return; }
+  if (file.size > 500 * 1024) {
+    showError($('#product-error'), 'La foto es muy pesada (máximo ~500 KB). Elige una más pequeña o tómala con menos calidad.');
+    e.target.value = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    pendingPhoto = reader.result;
+    prev.hidden = false;
+    prev.innerHTML = `<img src="${pendingPhoto}" alt="Vista previa">`;
+  };
+  reader.readAsDataURL(file);
+});
+
+$('#form-product').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  showError($('#product-error'), '');
+  const id = $('#prod-id').value;
+  const prev = $('#prod-photo-preview');
+  const body = {
+    name: $('#prod-name').value.trim(),
+    category: $('#prod-category').value,
+    price: Number($('#prod-price').value),
+    stock: Number($('#prod-stock').value),
+    lowStock: Number($('#prod-lowstock').value),
+    photo: pendingPhoto !== null ? pendingPhoto : (prev.dataset.keepPhoto || null),
+  };
+  try {
+    if (id) {
+      await api('/api/products', 'PUT', { id, ...body });
+      toast('Producto actualizado.');
+    } else {
+      await api('/api/products', 'POST', body);
+      toast('Producto agregado.');
+    }
+    resetProductForm();
+    await loadProductsAdmin();
+    await loadStats();
+  } catch (err) {
+    showError($('#product-error'), err.message);
+  }
+});
+
+function resetProductForm() {
+  $('#form-product').reset();
+  $('#prod-id').value = '';
+  $('#prod-lowstock').value = 5;
+  $('#prod-photo-preview').hidden = true;
+  $('#prod-photo-preview').innerHTML = '';
+  $('#prod-photo-preview').dataset.keepPhoto = '';
+  pendingPhoto = null;
+  $('#product-form-title').textContent = 'Agregar producto';
+  $('#btn-cancel-edit').hidden = true;
+}
+$('#btn-cancel-edit').addEventListener('click', resetProductForm);
+
+// --- Cuentas ---------------------------------------------------------------
+
+async function loadAccountsAdmin() {
+  const data = await api('/api/accounts');
+  adminAccounts = data.accounts;
+  $('#table-accounts').innerHTML = `
+    <tr><th>Cliente</th><th>Celular</th><th>Saldo</th><th>Comprado</th><th>Pagado</th><th>Estado</th><th></th></tr>
+    ${adminAccounts.map((a) => `
+      <tr>
+        <td>${escapeHtml(a.name)}</td>
+        <td>${escapeHtml(a.phone)}</td>
+        <td>${fmt(a.balance)}</td>
+        <td>${fmt(a.totalComprado)}</td>
+        <td>${fmt(a.totalPagado)}</td>
+        <td>${a.alDia ? '<span class="badge badge-ok">Al día ✓</span>' : `<span class="badge badge-warn">Debe ${fmt(a.balance)}</span>`}${a.hasPendingTransfer ? ' <span class="badge badge-info">Transferencia pendiente</span>' : ''}</td>
+        <td><button type="button" class="btn btn-small" data-account="${a.id}">Ver cuenta</button></td>
+      </tr>`).join('') || '<tr><td colspan="7" class="muted">Aún no hay clientes registrados.</td></tr>'}`;
+  $$('#table-accounts [data-account]').forEach((btn) => {
+    btn.addEventListener('click', () => openAccount(btn.dataset.account));
+  });
+}
+
+async function openAccount(clientId) {
+  const data = await api('/api/accounts?clientId=' + encodeURIComponent(clientId));
+  currentAccount = data.account;
+  $('#account-detail').hidden = false;
+  $('#account-detail-name').textContent = `${currentAccount.name} — ${currentAccount.phone}`;
+  $('#account-detail-info').innerHTML =
+    `Saldo: <strong>${fmt(currentAccount.balance)}</strong> · Puntos: <strong>${currentAccount.points}</strong> · ` +
+    (currentAccount.alDia ? '<span class="badge badge-ok">Al día ✓</span>' : '<span class="badge badge-warn">Con saldo pendiente</span>') +
+    (currentAccount.hasPendingTransfer ? ` · <span class="badge badge-info">Transferencia pendiente por ${fmt(currentAccount.pendingTransferAmount)}</span>` : '');
+  $('#btn-settle').disabled = currentAccount.balance <= 0;
+  $('#settle-box').hidden = true;
+  $('#abono-box').hidden = true;
+  $('#account-orders').innerHTML = currentAccount.orders.length
+    ? currentAccount.orders.map((o) => `
+      <div class="history-item"><strong>${fmt(o.total)}</strong> — ${ORDER_STATUS[o.status]}
+      <span class="muted"> · ${fmtDateTime(o.createdAt)}</span><br>
+      <span class="muted">${o.items.map((i) => `${escapeHtml(i.name)} × ${i.qty}`).join(', ')}</span></div>`).join('')
+    : '<p class="muted">Sin pedidos.</p>';
+  $('#account-payments').innerHTML = currentAccount.payments.length
+    ? currentAccount.payments.map((p) => `
+      <div class="history-item">
+        <strong>${fmt(p.amount)}</strong> — ${p.method === 'efectivo' ? 'Efectivo' : 'Transferencia'}
+        · ${p.kind === 'total' ? 'Pago total' : 'Abono'}
+        · <span class="badge ${p.status === 'confirmado' ? 'badge-ok' : p.status === 'pendiente' ? 'badge-warn' : 'badge-bad'}">${PAY_STATUS[p.status]}</span>
+        <span class="muted"> · ${fmtDateTime(p.createdAt)}</span>
+        <button type="button" class="link" data-receipt="${p.id}">Ver comprobante</button>
+        ${p.status === 'pendiente' ? ` <button type="button" class="link" data-confirm="${p.id}">Confirmar transferencia</button>` : ''}
+        ${p.status !== 'anulado' ? ` <button type="button" class="link" data-annul="${p.id}">Anular</button>` : ''}
+      </div>`).join('')
+    : '<p class="muted">Sin pagos.</p>';
+
+  $$('#account-payments [data-receipt]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const p = currentAccount.payments.find((x) => x.id === btn.dataset.receipt);
+      if (p) showReceipt({
+        id: p.id,
+        date: new Date(p.createdAt).toISOString(),
+        clientName: currentAccount.name,
+        clientPhone: currentAccount.phone,
+        method: p.method,
+        amount: p.amount,
+        kind: p.kind,
+        status: p.status,
+      });
+    });
+  });
+  $$('#account-payments [data-confirm]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        await api('/api/payments', 'PUT', { id: btn.dataset.confirm, action: 'confirm' });
+        toast('Transferencia confirmada.');
+        await refreshAccount();
+      } catch (err) { toast(err.message); }
+    });
+  });
+  $$('#account-payments [data-annul]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('¿Anular este pago? El saldo del cliente se recalculará.')) return;
+      try {
+        await api('/api/payments', 'PUT', { id: btn.dataset.annul, action: 'annul' });
+        toast('Pago anulado.');
+        await refreshAccount();
+      } catch (err) { toast(err.message); }
+    });
+  });
+  $('#account-detail').scrollIntoView({ behavior: 'smooth' });
+}
+
+async function refreshAccount() {
+  if (!currentAccount) return;
+  await openAccount(currentAccount.id);
+  await loadAccountsAdmin();
+  await loadStats();
+}
+
+// Poner al día
+$('#btn-settle').addEventListener('click', () => {
+  if (!currentAccount) return;
+  $('#settle-box').hidden = false;
+  $('#abono-box').hidden = true;
+  $('#settle-amount').textContent = fmt(currentAccount.balance);
+  showError($('#settle-warning'), currentAccount.hasPendingTransfer
+    ? `Ojo: este cliente tiene una transferencia pendiente por ${fmt(currentAccount.pendingTransferAmount)} sin confirmar. Si la confirmas primero, el saldo bajará.`
+    : '');
+});
+$('#btn-cancel-settle').addEventListener('click', () => { $('#settle-box').hidden = true; });
+
+$('#btn-confirm-settle').addEventListener('click', async () => {
+  if (!currentAccount) return;
+  const method = $('#settle-method').value;
+  try {
+    const data = await api('/api/pay-settle', 'POST', { clientId: currentAccount.id, method });
+    showReceipt(data.receipt);
+    toast(data.alDia ? 'Cliente al día. Saldo en $0.' : 'Pago registrado (transferencia pendiente de confirmación).');
+    $('#settle-box').hidden = true;
+    await refreshAccount();
+  } catch (err) {
+    if (err.status === 409 && err.data?.warning) {
+      // Aviso de transferencia pendiente: pedir confirmación explícita.
+      if (confirm(err.message + '\n\n¿Ponerlo al día de todas formas?')) {
+        try {
+          const data = await api('/api/pay-settle', 'POST', { clientId: currentAccount.id, method, force: true });
+          showReceipt(data.receipt);
+          toast('Cliente al día. Saldo en $0.');
+          $('#settle-box').hidden = true;
+          await refreshAccount();
+        } catch (err2) { toast(err2.message); }
+      }
+    } else {
+      toast(err.message);
+    }
+  }
+});
+
+// Registrar abono (admin)
+$('#btn-abono').addEventListener('click', () => {
+  if (!currentAccount) return;
+  $('#abono-box').hidden = false;
+  $('#settle-box').hidden = true;
+  showError($('#abono-error'), '');
+});
+$('#btn-cancel-abono').addEventListener('click', () => { $('#abono-box').hidden = true; });
+$('#btn-confirm-abono').addEventListener('click', async () => {
+  if (!currentAccount) return;
+  showError($('#abono-error'), '');
+  try {
+    const data = await api('/api/payments', 'POST', {
+      clientId: currentAccount.id,
+      amount: Number($('#abono-amount').value),
+      method: $('#abono-method').value,
+      kind: 'abono',
+    });
+    showReceipt(data.receipt);
+    toast('Abono registrado.');
+    $('#abono-box').hidden = true;
+    $('#abono-amount').value = '';
+    await refreshAccount();
+  } catch (err) {
+    showError($('#abono-error'), err.message);
+  }
+});
+
+// --- Ajustes ---------------------------------------------------------------
+
+async function loadSettingsAdmin() {
+  const data = await api('/api/settings');
+  settings = data.settings;
+  $('#set-combo-price').value = settings.comboPrice || 0;
+  $('#set-points').value = settings.pointsPer1000 || 1000;
+  $('#set-day1').value = settings.quincenaDay1 || 15;
+  $('#set-day2').value = settings.quincenaDay2 || 30;
+}
+
+$('#form-settings').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  showError($('#settings-msg'), '');
+  try {
+    const comboId = $('#set-combo-product').value;
+    const comboPrice = Number($('#set-combo-price').value);
+    const data = await api('/api/settings', 'PUT', {
+      comboProductId: comboId || null,
+      comboPrice: comboId ? comboPrice : 0,
+      pointsPer1000: Number($('#set-points').value),
+      quincenaDay1: Number($('#set-day1').value),
+      quincenaDay2: Number($('#set-day2').value),
+    });
+    settings = data.settings;
+    showError($('#settings-msg'), 'Ajustes guardados.');
+    await loadProductsAdmin();
+  } catch (err) {
+    showError($('#settings-msg'), err.message);
+    $('#settings-msg').className = 'error';
+    setTimeout(() => { $('#settings-msg').className = 'ok'; }, 4000);
+  }
+});
+
+$('#form-admin-pass').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  showError($('#admin-pass-msg'), '');
+  showError($('#admin-pass-error'), '');
+  try {
+    await api('/api/auth/change-password', 'POST', {
+      current: $('#admin-pass-current').value,
+      next: $('#admin-pass-new').value,
+      confirm: $('#admin-pass-confirm').value,
+    });
+    showError($('#admin-pass-msg'), 'Clave actualizada.');
+    $('#form-admin-pass').reset();
+  } catch (err) {
+    showError($('#admin-pass-error'), err.message);
+  }
+});
+
+// --- Arranque ---------------------------------------------------------------
+
+(async function init() {
+  if (!token) { showView('login'); return; }
+  try {
+    await enterApp();
+  } catch {
+    setToken(null);
+    showView('login');
+  }
+})();

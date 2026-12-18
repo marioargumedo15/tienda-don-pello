@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b2a4a">
+  <meta name="description" content="Tienda Don Pello — dulces, papas y snacks de oficina. Pide, lleva tu cuenta y paga en la quincena.">
+  <title>Tienda Don Pello</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bellota:wght@300;400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ============ VISTA: INICIO DE SESIÓN ============ -->
+  <main id="view-login" class="view">
+    <div class="login-card">
+      <div class="login-logo">🏪</div>
+      <h1>Tienda Don Pello</h1>
+      <p class="login-sub">Dulces, papas y snacks de oficina</p>
+
+      <form id="form-login">
+        <label for="login-id">Usuario o celular</label>
+        <input id="login-id" type="text" autocomplete="username" placeholder="Ej: 3001234567 o @ARGUMEDO" required>
+        <label for="login-pass">Clave o PIN</label>
+        <input id="login-pass" type="password" autocomplete="current-password" placeholder="Tu clave o PIN" required>
+        <p id="login-error" class="error" hidden></p>
+        <button type="submit" class="btn btn-primary btn-block">Iniciar sesión</button>
+      </form>
+
+      <p class="login-help">¿Eres cliente nuevo?
+        <button type="button" class="link" id="show-register">Crear mi cuenta</button>
+      </p>
+
+      <!-- Registro de cliente -->
+      <form id="form-register" hidden>
+        <h2>Crear mi cuenta</h2>
+        <label for="reg-name">Nombre completo</label>
+        <input id="reg-name" type="text" placeholder="Ej: María Pérez" required>
+        <label for="reg-phone">Celular</label>
+        <input id="reg-phone" type="tel" inputmode="numeric" placeholder="Ej: 3001234567" required>
+        <label for="reg-pin">PIN (4 a 6 números)</label>
+        <input id="reg-pin" type="password" inputmode="numeric" placeholder="Ej: 1234" required>
+        <p id="register-error" class="error" hidden></p>
+        <p id="register-ok" class="ok" hidden></p>
+        <button type="submit" class="btn btn-primary btn-block">Crear cuenta</button>
+        <button type="button" class="btn btn-ghost btn-block" id="hide-register">Volver al inicio de sesión</button>
+      </form>
+
+      <!-- Crear clave del administrador (primera vez) -->
+      <form id="form-setup-admin" hidden>
+        <h2>Crear mi clave</h2>
+        <p class="muted">Es la primera vez que entras como administrador (@ARGUMEDO). Crea una clave segura; solo tú la sabrás.</p>
+        <label for="setup-pass">Clave nueva (mínimo 6 caracteres)</label>
+        <input id="setup-pass" type="password" autocomplete="new-password" required>
+        <label for="setup-pass2">Repite la clave</label>
+        <input id="setup-pass2" type="password" autocomplete="new-password" required>
+        <p id="setup-error" class="error" hidden></p>
+        <button type="submit" class="btn btn-primary btn-block">Crear mi clave y entrar</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- ============ VISTA: CLIENTE ============ -->
+  <div id="view-client" class="view" hidden>
+    <header class="topbar">
+      <div class="brand">🏪 Tienda Don Pello</div>
+      <div class="topbar-user">
+        <span id="client-name"></span>
+        <button type="button" class="btn btn-small btn-ghost" id="client-logout">Salir</button>
+      </div>
+    </header>
+
+    <div class="client-wrap">
+      <section class="card client-balance">
+        <div>
+          <p class="muted">Mi saldo por pagar</p>
+          <p class="big-money" id="client-balance">$0</p>
+          <p class="muted" id="client-next-pay"></p>
+        </div>
+        <div class="client-points">
+          <p class="muted">Mis puntos</p>
+          <p class="points">⭐ <span id="client-points">0</span></p>
+          <p class="muted small" id="client-points-note"></p>
+          <span id="client-aldia" class="badge badge-ok" hidden>Al día ✓</span>
+        </div>
+      </section>
+
+      <div id="combo-banner" class="combo-banner" hidden>
+        <span>🔥 Combo del día:</span>
+        <strong id="combo-name"></strong>
+        <span id="combo-price"></span>
+      </div>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>Catálogo</h2>
+          <button type="button" class="btn btn-small" id="btn-repeat-order">↻ Repetir último pedido</button>
+        </div>
+        <div id="catalog" class="catalog"></div>
+      </section>
+
+      <section class="card" id="cart-section" hidden>
+        <h2>Mi pedido</h2>
+        <ul id="cart-list" class="cart-list"></ul>
+        <p class="cart-total">Total: <strong id="cart-total">$0</strong></p>
+        <button type="button" class="btn btn-primary" id="btn-place-order">Hacer pedido</button>
+        <button type="button" class="btn btn-ghost" id="btn-clear-cart">Vaciar</button>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>Mis pedidos</h2>
+        </div>
+        <div id="client-orders"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>Mi cuenta</h2>
+        </div>
+        <div id="client-payments"></div>
+        <h3>Registrar un abono</h3>
+        <form id="form-client-payment" class="inline-form">
+          <label>Monto ($)
+            <input id="client-pay-amount" type="number" min="1" step="1" placeholder="Ej: 10000" required>
+          </label>
+          <label>Método
+            <select id="client-pay-method">
+              <option value="efectivo">Efectivo</option>
+              <option value="transferencia">Transferencia</option>
+            </select>
+          </label>
+          <button type="submit" class="btn btn-primary">Registrar abono</button>
+        </form>
+        <p class="muted small">Si pagas por transferencia, queda pendiente hasta que Don Pello la confirme.</p>
+        <p id="client-pay-error" class="error" hidden></p>
+        <p id="client-pay-ok" class="ok" hidden></p>
+        <h3>Cambiar mi PIN</h3>
+        <form id="form-client-pin" class="inline-form">
+          <label>PIN actual <input id="client-pin-current" type="password" inputmode="numeric" required></label>
+          <label>PIN nuevo <input id="client-pin-new" type="password" inputmode="numeric" required></label>
+          <label>Repite el PIN <input id="client-pin-confirm" type="password" inputmode="numeric" required></label>
+          <button type="submit" class="btn">Cambiar PIN</button>
+        </form>
+        <p id="client-pin-msg" class="ok" hidden></p>
+      </section>
+    </div>
+  </div>
+
+  <!-- ============ VISTA: ADMINISTRADOR ============ -->
+  <div id="view-admin" class="view" hidden>
+    <div class="admin-layout">
+      <aside class="sidebar">
+        <div class="sidebar-brand">🏪 Don Pello</div>
+        <nav>
+          <button type="button" class="nav-item active" data-section="resumen">Resumen</button>
+          <button type="button" class="nav-item" data-section="pedidos">Pedidos</button>
+          <button type="button" class="nav-item" data-section="inventario">Inventario</button>
+          <button type="button" class="nav-item" data-section="cuentas">Cuentas</button>
+          <button type="button" class="nav-item" data-section="ajustes">Ajustes</button>
+        </nav>
+        <button type="button" class="btn btn-small btn-ghost sidebar-logout" id="admin-logout">Salir</button>
+      </aside>
+
+      <main class="admin-main">
+        <!-- Resumen -->
+        <section id="admin-resumen" class="admin-section">
+          <h2>Resumen</h2>
+          <div class="kpi-grid">
+            <div class="card kpi"><p class="muted">Total por cobrar</p><p class="kpi-value" id="kpi-total">$0</p></div>
+            <div class="card kpi"><p class="muted">Clientes que deben</p><p class="kpi-value" id="kpi-clients">0</p></div>
+            <div class="card kpi"><p class="muted">Pedidos de hoy</p><p class="kpi-value" id="kpi-orders">0</p></div>
+            <div class="card kpi"><p class="muted">Productos con poco stock</p><p class="kpi-value" id="kpi-lowstock">0</p></div>
+          </div>
+          <div class="card">
+            <h3>Pedidos recientes</h3>
+            <div class="table-wrap"><table class="table" id="table-recent-orders"></table></div>
+          </div>
+          <div class="two-col">
+            <div class="card">
+              <h3>Más vendidos</h3>
+              <div id="best-sellers"></div>
+            </div>
+            <div class="card">
+              <h3>⚠️ Poco inventario</h3>
+              <div id="low-stock-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Pedidos -->
+        <section id="admin-pedidos" class="admin-section" hidden>
+          <h2>Pedidos</h2>
+          <div class="card">
+            <div class="table-wrap"><table class="table" id="table-orders"></table></div>
+          </div>
+        </section>
+
+        <!-- Inventario -->
+        <section id="admin-inventario" class="admin-section" hidden>
+          <h2>Inventario</h2>
+          <div class="card">
+            <h3 id="product-form-title">Agregar producto</h3>
+            <form id="form-product" class="product-form">
+              <input type="hidden" id="prod-id">
+              <label>Nombre <input id="prod-name" type="text" placeholder="Ej: Chocolatina Jet" required></label>
+              <label>Categoría
+                <select id="prod-category">
+                  <option value="dulces">Dulces</option>
+                  <option value="papas">Papas</option>
+                  <option value="bebidas">Bebidas</option>
+                  <option value="galletas">Galletas</option>
+                  <option value="otros">Otros</option>
+                </select>
+              </label>
+              <label>Precio ($) <input id="prod-price" type="number" min="1" step="1" placeholder="Ej: 2500" required></label>
+              <label>Inventario (unidades) <input id="prod-stock" type="number" min="0" step="1" placeholder="Ej: 20" required></label>
+              <label>Avisar cuando queden (unidades) <input id="prod-lowstock" type="number" min="0" step="1" value="5" required></label>
+              <label>Foto del producto
+                <input id="prod-photo" type="file" accept="image/*">
+                <span class="muted small">Opcional. Máximo ~500 KB. Si no subes foto, se muestra una ilustración de la categoría.</span>
+              </label>
+              <div id="prod-photo-preview" class="photo-preview" hidden></div>
+              <p id="product-error" class="error" hidden></p>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Guardar producto</button>
+                <button type="button" class="btn btn-ghost" id="btn-cancel-edit" hidden>Cancelar edición</button>
+              </div>
+            </form>
+          </div>
+          <div class="card">
+            <h3>Productos</h3>
+            <div class="table-wrap"><table class="table" id="table-products"></table></div>
+          </div>
+        </section>
+
+        <!-- Cuentas -->
+        <section id="admin-cuentas" class="admin-section" hidden>
+          <h2>Cuentas</h2>
+          <div class="card">
+            <div class="table-wrap"><table class="table" id="table-accounts"></table></div>
+          </div>
+          <div class="card" id="account-detail" hidden>
+            <h3 id="account-detail-name"></h3>
+            <p id="account-detail-info"></p>
+            <div class="account-actions">
+              <button type="button" class="btn btn-primary" id="btn-settle">Poner al día</button>
+              <button type="button" class="btn" id="btn-abono">Registrar abono</button>
+            </div>
+            <div id="settle-box" class="settle-box" hidden>
+              <h4>Poner al día — pagar todo el saldo</h4>
+              <p>Saldo pendiente: <strong id="settle-amount"></strong></p>
+              <label>Método
+                <select id="settle-method">
+                  <option value="efectivo">Efectivo</option>
+                  <option value="transferencia">Transferencia</option>
+                </select>
+              </label>
+              <p id="settle-warning" class="error" hidden></p>
+              <button type="button" class="btn btn-primary" id="btn-confirm-settle">Confirmar: poner al día</button>
+              <button type="button" class="btn btn-ghost" id="btn-cancel-settle">Cancelar</button>
+            </div>
+            <div id="abono-box" class="settle-box" hidden>
+              <h4>Registrar abono (pago parcial)</h4>
+              <label>Monto ($)
+                <input id="abono-amount" type="number" min="1" step="1" placeholder="Ej: 10000">
+              </label>
+              <label>Método
+                <select id="abono-method">
+                  <option value="efectivo">Efectivo</option>
+                  <option value="transferencia">Transferencia</option>
+                </select>
+              </label>
+              <p id="abono-error" class="error" hidden></p>
+              <button type="button" class="btn btn-primary" id="btn-confirm-abono">Registrar abono</button>
+              <button type="button" class="btn btn-ghost" id="btn-cancel-abono">Cancelar</button>
+            </div>
+            <h4>Historial de compras</h4>
+            <div id="account-orders"></div>
+            <h4>Historial de pagos</h4>
+            <div id="account-payments"></div>
+          </div>
+        </section>
+
+        <!-- Ajustes -->
+        <section id="admin-ajustes" class="admin-section" hidden>
+          <h2>Ajustes</h2>
+          <div class="card">
+            <h3>Combo del día</h3>
+            <form id="form-settings" class="inline-form">
+              <label>Producto del combo
+                <select id="set-combo-product"></select>
+              </label>
+              <label>Precio del combo ($)
+                <input id="set-combo-price" type="number" min="0" step="1" placeholder="0 = sin combo">
+              </label>
+              <label>Puntos: 1 punto por cada $ <input id="set-points" type="number" min="1" step="1"></label>
+              <label>Quincena: primer día <input id="set-day1" type="number" min="1" max="28"></label>
+              <label>Quincena: segundo día <input id="set-day2" type="number" min="1" max="31"></label>
+              <button type="submit" class="btn btn-primary">Guardar ajustes</button>
+            </form>
+            <p id="settings-msg" class="ok" hidden></p>
+          </div>
+          <div class="card">
+            <h3>Cambiar mi clave de administrador</h3>
+            <form id="form-admin-pass" class="inline-form">
+              <label>Clave actual <input id="admin-pass-current" type="password" required></label>
+              <label>Clave nueva <input id="admin-pass-new" type="password" required></label>
+              <label>Repite la clave <input id="admin-pass-confirm" type="password" required></label>
+              <button type="submit" class="btn btn-primary">Cambiar clave</button>
+            </form>
+            <p id="admin-pass-msg" class="ok" hidden></p>
+            <p id="admin-pass-error" class="error" hidden></p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============ COMPROBANTE (modal) ============ -->
+  <div id="receipt-modal" class="modal" hidden>
+    <div class="modal-card">
+      <h2>Comprobante de pago</h2>
+      <div id="receipt-body"></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-primary" id="btn-print-receipt">Imprimir / Guardar</button>
+        <button type="button" class="btn btn-ghost" id="btn-close-receipt">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
