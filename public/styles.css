@@ -283,6 +283,7 @@ input:focus, select:focus { outline: 2px solid var(--accent); border-color: var(
   padding: 1rem;
   z-index: 50;
 }
+.modal[hidden] { display: none; }
 .modal-card {
   background: #fff;
   border-radius: 14px;
