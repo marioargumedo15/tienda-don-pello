@@ -75,7 +75,16 @@
       </div>
     </header>
 
+    <nav class="client-menu" aria-label="Menú de la tienda">
+      <button type="button" class="client-tab active" data-sheet="inicio">🏠 Inicio</button>
+      <button type="button" class="client-tab" data-sheet="catalogo">🛒 Catálogo</button>
+      <button type="button" class="client-tab" data-sheet="cuenta">🧾 Mi cuenta</button>
+      <button type="button" class="client-tab" data-sheet="pagar">💸 Pagar</button>
+      <button type="button" class="client-tab" data-sheet="mas">☰ Más</button>
+    </nav>
+
     <div class="client-wrap">
+      <div class="client-sheet" id="sheet-inicio">
       <section class="card client-balance">
         <div>
           <p class="muted">Mi saldo por pagar</p>
@@ -95,6 +104,17 @@
         <strong id="combo-name"></strong>
         <span id="combo-price"></span>
       </div>
+      <section class="card">
+        <h2>¿Qué quieres hacer?</h2>
+        <div class="quick-actions">
+          <button type="button" class="btn btn-primary" data-go-sheet="catalogo">Ver el catálogo y pedir</button>
+          <button type="button" class="btn" data-go-sheet="pagar">Pagar por Nequi o Bre-B</button>
+          <button type="button" class="btn" data-go-sheet="cuenta">Ver mi cuenta</button>
+        </div>
+      </section>
+      </div>
+
+      <div class="client-sheet" id="sheet-catalogo" hidden>
 
       <section class="card">
         <div class="section-head">
@@ -111,6 +131,9 @@
         <button type="button" class="btn btn-primary" id="btn-place-order">Hacer pedido</button>
         <button type="button" class="btn btn-ghost" id="btn-clear-cart">Vaciar</button>
       </section>
+      </div>
+
+      <div class="client-sheet" id="sheet-cuenta" hidden>
 
       <section class="card">
         <div class="section-head">
@@ -128,16 +151,42 @@
           <h3>🔥 Promo del día</h3>
           <p id="client-promo-text"></p>
         </div>
+        <div class="quick-actions">
+          <button type="button" class="btn btn-primary" data-go-sheet="pagar">Pagar ahora por Nequi o Bre-B</button>
+        </div>
+      </section>
+      </div>
+
+      <div class="client-sheet" id="sheet-pagar" hidden>
+      <section class="card">
+        <h2>Pagar</h2>
+        <p class="muted">Tu saldo por pagar</p>
+        <p class="big-money" id="pay-balance">$0</p>
+        <p class="muted">Elige cómo quieres pagar:</p>
+        <div class="pay-choices">
+          <button type="button" class="btn btn-nequi" id="btn-choose-nequi">Pagar por Nequi</button>
+          <button type="button" class="btn btn-breb" id="btn-choose-breb">Pagar con llave Bre-B</button>
+        </div>
         <div id="nequi-box" class="nequi-box" hidden>
-          <h3>Pagar por Nequi</h3>
+          <h3>Nequi</h3>
           <p class="muted">Transfiere a este número Nequi y luego registra tu abono como transferencia para que Don Pello lo confirme.</p>
           <p class="nequi-number" id="nequi-number"></p>
           <img id="nequi-qr" class="nequi-qr" alt="Código QR de Nequi" hidden>
           <div class="form-actions">
             <button type="button" class="btn btn-nequi" id="btn-copy-nequi">Copiar número Nequi</button>
-            <button type="button" class="btn" id="btn-pay-nequi">Pagar mi saldo por Nequi</button>
+            <button type="button" class="btn" id="btn-pay-nequi">Usar mi saldo como monto</button>
           </div>
         </div>
+        <div id="breb-box" class="breb-box" hidden>
+          <h3>Llave Bre-B</h3>
+          <p class="muted">Transfiere a esta llave Bre-B desde tu banco o billetera y luego registra tu abono como transferencia para que Don Pello lo confirme.</p>
+          <p class="nequi-number" id="breb-key"></p>
+          <div class="form-actions">
+            <button type="button" class="btn btn-breb" id="btn-copy-breb">Copiar llave Bre-B</button>
+            <button type="button" class="btn" id="btn-pay-breb">Usar mi saldo como monto</button>
+          </div>
+        </div>
+        <p id="pay-not-configured" class="muted" hidden>Don Pello aún no ha configurado Nequi ni Bre-B. Puedes pagar en efectivo y registrar el abono aquí abajo.</p>
         <h3>Registrar un abono</h3>
         <form id="form-client-payment" class="inline-form">
           <label>Monto ($)
@@ -154,6 +203,12 @@
         <p class="muted small">Si pagas por transferencia, queda pendiente hasta que Don Pello la confirme.</p>
         <p id="client-pay-error" class="error" hidden></p>
         <p id="client-pay-ok" class="ok" hidden></p>
+      </section>
+      </div>
+
+      <div class="client-sheet" id="sheet-mas" hidden>
+      <section class="card">
+        <h2>Más</h2>
         <h3>Cambiar mi PIN</h3>
         <form id="form-client-pin" class="inline-form">
           <label>PIN actual <input id="client-pin-current" type="password" inputmode="numeric" required></label>
@@ -162,7 +217,11 @@
           <button type="submit" class="btn">Cambiar PIN</button>
         </form>
         <p id="client-pin-msg" class="ok" hidden></p>
+        <h3>Sesión</h3>
+        <p class="muted">Cuando termines, cierra tu sesión para que nadie más vea tu cuenta en este equipo.</p>
+        <button type="button" class="btn btn-danger" id="client-logout-menu">Cerrar sesión</button>
       </section>
+      </div>
     </div>
   </div>
 
@@ -366,6 +425,7 @@
               <label>Quincena: primer día <input id="set-day1" type="number" min="1" max="28"></label>
               <label>Quincena: segundo día <input id="set-day2" type="number" min="1" max="31"></label>
               <label>Texto de la promo del día <input id="set-promo-text" type="text" placeholder="Ej: Hoy la chocolatina a $2.000"></label>
+              <label>Llave Bre-B para transferencias <input id="set-breb-key" type="text" placeholder="Ej: 3508222575 o @llave"></label>
               <label>Número Nequi para transferencias <input id="set-nequi-number" type="tel" inputmode="numeric" placeholder="Ej: 3508222575"></label>
               <label>Código QR de Nequi (foto)
                 <input id="set-nequi-qr" type="file" accept="image/*">

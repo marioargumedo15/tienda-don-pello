@@ -45,6 +45,13 @@ a { color: var(--accent); }
 .nequi-number { font-size: 1.6rem; color: #200020; margin: 0.4rem 0; letter-spacing: 0.04em; }
 .nequi-qr { max-width: 240px; width: 100%; border-radius: 12px; margin: 0.5rem auto; display: block; background: #fff; }
 .btn-nequi { background: #200020; color: #fff; }
+.client-menu { display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: center; padding: 0.7rem 1rem 0; max-width: 880px; margin: 0 auto; }
+.client-tab { border: 1px solid var(--border); background: var(--surface, #fff); color: inherit; border-radius: 999px; padding: 0.55rem 1rem; font: inherit; cursor: pointer; }
+.client-tab.active { background: var(--navy-2); color: #fff; border-color: var(--navy-2); }
+.quick-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.8rem; }
+.pay-choices { display: flex; gap: 0.6rem; flex-wrap: wrap; margin: 0.8rem 0; }
+.breb-box { background: #e8f6ff; border: 1px solid #9fd0f0; border-radius: 12px; padding: 1rem; margin: 1rem 0; text-align: center; }
+.btn-breb { background: #0057a8; color: #fff; }
 /* Las vistas usan display:flex/grid; sin esto, hidden no las oculta
 y se ven todas apiladas al iniciar sesión. */
 [hidden] { display: none !important; }

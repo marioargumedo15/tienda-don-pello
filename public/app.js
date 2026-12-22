@@ -154,6 +154,16 @@ async function logout() {
   showView('login');
 }
 $('#client-logout').addEventListener('click', logout);
+$('#client-logout-menu').addEventListener('click', logout);
+
+// Hojas del cliente: una vista a la vez, tipo menú, sin tanto scroll.
+function showSheet(name) {
+  $$('.client-sheet').forEach((sh) => { sh.hidden = sh.id !== 'sheet-' + name; });
+  $$('.client-tab').forEach((t) => t.classList.toggle('active', t.dataset.sheet === name));
+  window.scrollTo({ top: 0 });
+}
+$$('.client-tab').forEach((t) => t.addEventListener('click', () => showSheet(t.dataset.sheet)));
+$$('[data-go-sheet]').forEach((b) => b.addEventListener('click', () => showSheet(b.dataset.goSheet)));
 $('#admin-logout').addEventListener('click', logout);
 
 async function enterApp() {
@@ -236,14 +246,16 @@ function renderClientHeader(account) {
   if (settings.promoText) promoParts.push(settings.promoText);
   $('#client-promo').hidden = promoParts.length === 0;
   $('#client-promo-text').textContent = promoParts.join(' · ');
-  // Apartado Nequi para pagar por transferencia
-  const hasNequi = Boolean(settings.nequiNumber || settings.nequiQr);
-  $('#nequi-box').hidden = !hasNequi;
-  $('#nequi-number').textContent = settings.nequiNumber || '';
+  // Pagar: Nequi o llave Bre-B, según lo que elija el cliente
+  $('#pay-balance').textContent = fmt(account.balance);
+  $('#nequi-number').textContent = settings.nequiNumber || 'Sin número configurado';
   const qr = $('#nequi-qr');
   qr.hidden = !settings.nequiQr;
   if (settings.nequiQr) qr.src = settings.nequiQr;
+  $('#breb-key').textContent = settings.brebKey || 'Sin llave configurada';
+  $('#pay-not-configured').hidden = Boolean(settings.nequiNumber || settings.nequiQr || settings.brebKey);
   $('#btn-pay-nequi').dataset.balance = account.balance;
+  $('#btn-pay-breb').dataset.balance = account.balance;
 }
 
 function renderCatalog() {
@@ -391,12 +403,28 @@ $('#btn-copy-nequi').addEventListener('click', async () => {
     toast('Número Nequi copiado.');
   } catch { toast('Copia el número Nequi de la pantalla.'); }
 });
-$('#btn-pay-nequi').addEventListener('click', () => {
-  const balance = Number($('#btn-pay-nequi').dataset.balance || 0);
+function useBalanceAsAmount(btn, label) {
+  const balance = Number(btn.dataset.balance || 0);
   if (balance > 0) $('#client-pay-amount').value = balance;
   $('#client-pay-method').value = 'transferencia';
-  toast('Haz la transferencia por Nequi y luego registra el abono aquí abajo.');
+  toast(`Haz la transferencia por ${label} y luego registra el abono aquí abajo.`);
   $('#form-client-payment').scrollIntoView({ behavior: 'smooth' });
+}
+$('#btn-pay-nequi').addEventListener('click', (e) => useBalanceAsAmount(e.currentTarget, 'Nequi'));
+$('#btn-pay-breb').addEventListener('click', (e) => useBalanceAsAmount(e.currentTarget, 'Bre-B'));
+$('#btn-choose-nequi').addEventListener('click', () => {
+  $('#nequi-box').hidden = false;
+  $('#breb-box').hidden = true;
+});
+$('#btn-choose-breb').addEventListener('click', () => {
+  $('#breb-box').hidden = false;
+  $('#nequi-box').hidden = true;
+});
+$('#btn-copy-breb').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(settings.brebKey || '');
+    toast('Llave Bre-B copiada.');
+  } catch { toast('Copia la llave Bre-B de la pantalla.'); }
 });
 
 $('#form-client-payment').addEventListener('submit', async (e) => {
@@ -866,6 +894,7 @@ async function loadSettingsAdmin() {
   $('#set-day2').value = settings.quincenaDay2 || 30;
   $('#set-promo-text').value = settings.promoText || '';
   $('#set-nequi-number').value = settings.nequiNumber || '';
+  $('#set-breb-key').value = settings.brebKey || '';
   const prev = $('#nequi-qr-preview');
   prev.hidden = !settings.nequiQr;
   prev.innerHTML = settings.nequiQr ? `<img src="${settings.nequiQr}" alt="QR de Nequi actual">` : '';
@@ -902,6 +931,7 @@ $('#form-settings').addEventListener('submit', async (e) => {
       quincenaDay2: Number($('#set-day2').value),
       promoText: $('#set-promo-text').value.trim(),
       nequiNumber: $('#set-nequi-number').value.trim(),
+      brebKey: $('#set-breb-key').value.trim(),
       nequiQr: pendingQr !== null ? pendingQr : ($('#nequi-qr-preview').dataset.keepQr || null),
     });
     settings = data.settings;
