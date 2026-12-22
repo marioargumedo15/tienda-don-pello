@@ -430,54 +430,34 @@ $('#btn-pay-efectivo').addEventListener('click', (e) => {
 // Abrir la app del banco: primero copia el dato, luego intenta abrirla.
 // Ningún banco deja precargar llave ni monto desde una web; el cliente
 // pega el dato ya copiado y confirma el pago dentro de su app.
-async function openBankApp({ copyText, copyLabel, androidPackage, iosScheme, androidHost }) {
-  try { await navigator.clipboard.writeText(copyText || ''); } catch { /* sigue igual */ }
+function openBankApp({ copyText, copyLabel, androidPackage, iosScheme, androidHost }) {
+  // Copiar sin esperar: si se espera, el navegador pierde el toque del
+  // usuario y Android bloquea la apertura de la app del banco.
+  if (navigator.clipboard) navigator.clipboard.writeText(copyText || '').catch(() => {});
   toast(`${copyLabel} copiado. Abriendo la app… pégalo ahí para pagar.`);
   const isAndroid = /Android/i.test(navigator.userAgent);
   const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-  if (isIOS && iosScheme) {
-    setTimeout(() => { window.location.href = iosScheme; }, 350);
-    return;
-  }
+  if (isIOS && iosScheme) { window.location.href = iosScheme; return; }
   if (!isAndroid) return;
   const scheme = iosScheme.replace('://', '');
-  // Nequi responde a su esquema propio. Mi Bancolombia no publica enlace.
-  // OJO: sin browser_fallback_url. Con fallback, el primer intento fallido
-  // recargaba la tienda y mataba los demás intentos antes de probarlos.
-  // Los intentos van en un iframe oculto para no navegar la página: si la
-  // app abre, la página queda oculta y se detiene la cadena; si ninguno
-  // abre, el cliente se queda en Pagar con la llave ya copiada.
-  const pkg = androidPackage;
-  const attempts = androidHost
-    ? [
-        `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;component=${pkg}/.MainActivity;end`,
-        `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;component=${pkg}/${pkg}.MainActivity;end`,
-        `intent://open#Intent;scheme=mibancolombia;package=${pkg};end`,
-        `intent://open#Intent;scheme=bancolombia;package=${pkg};end`,
-        `intent://open#Intent;scheme=bancolombiaapp;package=${pkg};end`,
-        `intent://open#Intent;scheme=superapp;package=${pkg};end`,
-        `intent://www.bancolombia.com#Intent;scheme=https;package=${pkg};end`,
-      ]
-    : [`intent://open#Intent;scheme=${scheme};package=${pkg};end`];
-  let frame = document.getElementById('bank-app-frame');
-  if (!frame) {
-    frame = document.createElement('iframe');
-    frame.id = 'bank-app-frame';
-    frame.style.display = 'none';
-    document.body.appendChild(frame);
+  // Apertura directa en el mismo toque, como un enlace tocado por el
+  // usuario. Nequi responde a su esquema; Mi Bancolombia se abre por su
+  // paquete como app principal del celular.
+  const href = androidHost
+    ? `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${androidPackage};end`
+    : `intent://open#Intent;scheme=${scheme};package=${androidPackage};end`;
+  const a = document.createElement('a');
+  a.href = href;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  if (androidHost) {
+    setTimeout(() => {
+      if (document.visibilityState !== 'hidden') {
+        toast('Si Mi Bancolombia no abrió, la llave ya quedó copiada: ábrela tú y pégala en Bre-B.');
+      }
+    }, 2500);
   }
-  let i = 0;
-  const tryNext = () => {
-    if (document.visibilityState === 'hidden') return;
-    if (i >= attempts.length) {
-      toast('No pude abrir la app desde aquí. La llave ya quedó copiada: abre Mi Bancolombia y pégala en Bre-B.');
-      return;
-    }
-    frame.src = attempts[i];
-    i += 1;
-    setTimeout(tryNext, 800);
-  };
-  setTimeout(tryNext, 300);
 }
 $('#btn-open-nequi').addEventListener('click', () => openBankApp({
   copyText: settings.nequiNumber, copyLabel: 'Número Nequi',
