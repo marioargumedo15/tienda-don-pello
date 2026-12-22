@@ -446,7 +446,7 @@ function openBankApp({ copyText, copyLabel, androidPackage, iosScheme, androidHo
   // Mi Bancolombia: directo a su pantalla principal, sin pasar por la
   // Play Store. Con solo el paquete, Android primero abría la tienda.
   const href = androidHost
-    ? `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;component=${androidPackage}/.MainActivity;end`
+    ? `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${androidPackage};category=android.intent.category.DEFAULT;i.launchFlags=268435456;end`
     : `intent://open#Intent;scheme=${scheme};package=${androidPackage};end`;
   const a = document.createElement('a');
   a.href = href;
