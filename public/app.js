@@ -465,10 +465,12 @@ $('#btn-open-nequi').addEventListener('click', () => openBankApp({
   copyText: settings.nequiNumber, copyLabel: 'Número Nequi',
   androidPackage: 'com.nequi.MobileApp', iosScheme: 'nequi://',
 }));
-$('#btn-open-bancolombia').addEventListener('click', () => openBankApp({
-  copyText: settings.brebKey, copyLabel: 'Llave Bre-B',
-  androidPackage: 'co.com.bancolombia.personas.superapp', iosScheme: 'bancolombia://',
-}));
+// Mi Bancolombia no se deja abrir desde una página como Nequi: Android
+// manda esos intentos a la Play Store. Este botón copia la llave y guía.
+$('#btn-open-bancolombia').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(settings.brebKey || ''); } catch { /* sigue */ }
+  toast('Llave Bre-B copiada. Abre Mi Bancolombia, entra a Bre-B y pega la llave para pagar.');
+});
 $('#btn-copy-breb').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(settings.brebKey || '');
