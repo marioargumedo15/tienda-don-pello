@@ -172,6 +172,10 @@
             <span class="app-logo logo-bancolombia" aria-hidden="true"><i></i><i></i><i></i></span>
             <span>Pagar con llave Bre-B<br><small>desde Bancolombia u otro banco</small></span>
           </button>
+          <button type="button" class="pay-app-btn" id="btn-choose-efectivo">
+            <span class="app-logo logo-efectivo" aria-hidden="true">$</span>
+            <span>Pagar en efectivo<br><small>directo a Don Pello</small></span>
+          </button>
         </div>
         <div id="nequi-box" class="nequi-box" hidden>
           <h3>Nequi</h3>
@@ -196,6 +200,14 @@
               <span class="app-logo logo-bancolombia" aria-hidden="true"><i></i><i></i><i></i></span><span>Abrir Mi Bancolombia</span>
             </button>
             <button type="button" class="btn" id="btn-pay-breb">Usar mi saldo como monto</button>
+          </div>
+        </div>
+        <div id="efectivo-box" class="efectivo-box" hidden>
+          <h3>Pago en efectivo</h3>
+          <p class="muted">Entrégale el efectivo a Don Pello y registra aquí tu abono como efectivo para que tu cuenta quede al día.</p>
+          <p class="nequi-number" id="efectivo-balance"></p>
+          <div class="form-actions">
+            <button type="button" class="btn btn-efectivo" id="btn-pay-efectivo">Registrar mi pago en efectivo</button>
           </div>
         </div>
         <p id="pay-not-configured" class="muted" hidden>Don Pello aún no ha configurado Nequi ni Bre-B. Puedes pagar en efectivo y registrar el abono aquí abajo.</p>

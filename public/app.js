@@ -256,6 +256,8 @@ function renderClientHeader(account) {
   $('#pay-not-configured').hidden = Boolean(settings.nequiNumber || settings.nequiQr || settings.brebKey);
   $('#btn-pay-nequi').dataset.balance = account.balance;
   $('#btn-pay-breb').dataset.balance = account.balance;
+  $('#btn-pay-efectivo').dataset.balance = account.balance;
+  $('#efectivo-balance').textContent = account.balance > 0 ? `A pagar: ${fmt(account.balance)}` : 'Estás al día ✓';
 }
 
 function renderCatalog() {
@@ -412,13 +414,18 @@ function useBalanceAsAmount(btn, label) {
 }
 $('#btn-pay-nequi').addEventListener('click', (e) => useBalanceAsAmount(e.currentTarget, 'Nequi'));
 $('#btn-pay-breb').addEventListener('click', (e) => useBalanceAsAmount(e.currentTarget, 'Bre-B'));
-$('#btn-choose-nequi').addEventListener('click', () => {
-  $('#nequi-box').hidden = false;
-  $('#breb-box').hidden = true;
-});
-$('#btn-choose-breb').addEventListener('click', () => {
-  $('#breb-box').hidden = false;
-  $('#nequi-box').hidden = true;
+function showPayBox(id) {
+  ['nequi-box', 'breb-box', 'efectivo-box'].forEach((b) => { $('#' + b).hidden = b !== id; });
+}
+$('#btn-choose-nequi').addEventListener('click', () => showPayBox('nequi-box'));
+$('#btn-choose-breb').addEventListener('click', () => showPayBox('breb-box'));
+$('#btn-choose-efectivo').addEventListener('click', () => showPayBox('efectivo-box'));
+$('#btn-pay-efectivo').addEventListener('click', (e) => {
+  const balance = Number(e.currentTarget.dataset.balance || 0);
+  if (balance > 0) $('#client-pay-amount').value = balance;
+  $('#client-pay-method').value = 'efectivo';
+  toast('Entrégale el efectivo a Don Pello y registra el abono aquí abajo.');
+  $('#form-client-payment').scrollIntoView({ behavior: 'smooth' });
 });
 // Abrir la app del banco: primero copia el dato, luego intenta abrirla.
 // Ningún banco deja precargar llave ni monto desde una web; el cliente
