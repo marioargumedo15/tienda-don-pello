@@ -467,8 +467,7 @@ $('#btn-open-nequi').addEventListener('click', () => openBankApp({
 }));
 $('#btn-open-bancolombia').addEventListener('click', () => openBankApp({
   copyText: settings.brebKey, copyLabel: 'Llave Bre-B',
-  androidPackage: 'co.com.bancolombia.personas.superapp', iosScheme: 'mibancolombia://',
-  androidHost: 'www.bancolombia.com',
+  androidPackage: 'co.com.bancolombia.personas.superapp', iosScheme: 'bancolombia://',
 }));
 $('#btn-copy-breb').addEventListener('click', async () => {
   try {
