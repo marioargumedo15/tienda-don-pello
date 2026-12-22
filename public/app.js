@@ -430,7 +430,7 @@ $('#btn-pay-efectivo').addEventListener('click', (e) => {
 // Abrir la app del banco: primero copia el dato, luego intenta abrirla.
 // Ningún banco deja precargar llave ni monto desde una web; el cliente
 // pega el dato ya copiado y confirma el pago dentro de su app.
-async function openBankApp({ copyText, copyLabel, androidPackage, iosScheme }) {
+async function openBankApp({ copyText, copyLabel, androidPackage, iosScheme, androidHost }) {
   try { await navigator.clipboard.writeText(copyText || ''); } catch { /* sigue igual */ }
   toast(`${copyLabel} copiado. Abriendo la app… pégalo ahí para pagar.`);
   const isAndroid = /Android/i.test(navigator.userAgent);
@@ -442,8 +442,12 @@ async function openBankApp({ copyText, copyLabel, androidPackage, iosScheme }) {
       // de aplicaciones) y el dato ya quedó copiado.
       const scheme = iosScheme.replace('://', '');
       const fallback = encodeURIComponent('https://tienda-don-pello.vercel.app/');
-      window.location.href =
-        `intent://open#Intent;scheme=${scheme};package=${androidPackage};S.browser_fallback_url=${fallback};end`;
+      // Nequi responde a su esquema propio. Mi Bancolombia no: para ella
+      // se usa su dominio oficial con el paquete de la app, que Android
+      // resuelve abriendo la app instalada en vez de la Play Store.
+      window.location.href = androidHost
+        ? `intent://${androidHost}#Intent;scheme=https;package=${androidPackage};S.browser_fallback_url=${fallback};end`
+        : `intent://open#Intent;scheme=${scheme};package=${androidPackage};S.browser_fallback_url=${fallback};end`;
     } else if (isIOS && iosScheme) {
       window.location.href = iosScheme;
     }
@@ -455,7 +459,8 @@ $('#btn-open-nequi').addEventListener('click', () => openBankApp({
 }));
 $('#btn-open-bancolombia').addEventListener('click', () => openBankApp({
   copyText: settings.brebKey, copyLabel: 'Llave Bre-B',
-  androidPackage: 'co.com.bancolombia.personas.superapp', iosScheme: 'bancolombia://',
+  androidPackage: 'co.com.bancolombia.personas.superapp', iosScheme: 'mibancolombia://',
+  androidHost: 'www.bancolombia.com',
 }));
 $('#btn-copy-breb').addEventListener('click', async () => {
   try {
