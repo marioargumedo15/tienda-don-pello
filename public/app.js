@@ -437,7 +437,13 @@ async function openBankApp({ copyText, copyLabel, androidPackage, iosScheme }) {
   const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
   setTimeout(() => {
     if (isAndroid) {
-      window.location.href = `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${androidPackage};end`;
+      // Intent con el esquema propio de la app: así abre la app instalada
+      // y no la Play Store. Si no abre, vuelve a la tienda (no a la tienda
+      // de aplicaciones) y el dato ya quedó copiado.
+      const scheme = iosScheme.replace('://', '');
+      const fallback = encodeURIComponent('https://tienda-don-pello.vercel.app/');
+      window.location.href =
+        `intent://open#Intent;scheme=${scheme};package=${androidPackage};S.browser_fallback_url=${fallback};end`;
     } else if (isIOS && iosScheme) {
       window.location.href = iosScheme;
     }
