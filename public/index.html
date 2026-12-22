@@ -164,8 +164,14 @@
         <p class="big-money" id="pay-balance">$0</p>
         <p class="muted">Elige cómo quieres pagar:</p>
         <div class="pay-choices">
-          <button type="button" class="btn btn-nequi" id="btn-choose-nequi">Pagar por Nequi</button>
-          <button type="button" class="btn btn-breb" id="btn-choose-breb">Pagar con llave Bre-B</button>
+          <button type="button" class="pay-app-btn" id="btn-choose-nequi">
+            <span class="app-logo logo-nequi" aria-hidden="true">nequi</span>
+            <span>Pagar por Nequi</span>
+          </button>
+          <button type="button" class="pay-app-btn" id="btn-choose-breb">
+            <span class="app-logo logo-bancolombia" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span>Pagar con llave Bre-B<br><small>desde Bancolombia u otro banco</small></span>
+          </button>
         </div>
         <div id="nequi-box" class="nequi-box" hidden>
           <h3>Nequi</h3>
@@ -174,6 +180,9 @@
           <img id="nequi-qr" class="nequi-qr" alt="Código QR de Nequi" hidden>
           <div class="form-actions">
             <button type="button" class="btn btn-nequi" id="btn-copy-nequi">Copiar número Nequi</button>
+            <button type="button" class="pay-app-btn pay-app-open" id="btn-open-nequi">
+              <span class="app-logo logo-nequi" aria-hidden="true">nequi</span><span>Abrir la app de Nequi</span>
+            </button>
             <button type="button" class="btn" id="btn-pay-nequi">Usar mi saldo como monto</button>
           </div>
         </div>
@@ -183,6 +192,9 @@
           <p class="nequi-number" id="breb-key"></p>
           <div class="form-actions">
             <button type="button" class="btn btn-breb" id="btn-copy-breb">Copiar llave Bre-B</button>
+            <button type="button" class="pay-app-btn pay-app-open" id="btn-open-bancolombia">
+              <span class="app-logo logo-bancolombia" aria-hidden="true"><i></i><i></i><i></i></span><span>Abrir Mi Bancolombia</span>
+            </button>
             <button type="button" class="btn" id="btn-pay-breb">Usar mi saldo como monto</button>
           </div>
         </div>

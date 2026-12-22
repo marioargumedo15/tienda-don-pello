@@ -52,6 +52,15 @@ a { color: var(--accent); }
 .pay-choices { display: flex; gap: 0.6rem; flex-wrap: wrap; margin: 0.8rem 0; }
 .breb-box { background: #e8f6ff; border: 1px solid #9fd0f0; border-radius: 12px; padding: 1rem; margin: 1rem 0; text-align: center; }
 .btn-breb { background: #0057a8; color: #fff; }
+.pay-app-btn { display: inline-flex; align-items: center; gap: 0.7rem; border: 1px solid var(--border); background: #fff; color: #1c2430; border-radius: 16px; padding: 0.65rem 1rem; font: inherit; text-align: left; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.pay-app-btn small { color: #667085; }
+.app-logo { width: 52px; height: 52px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; overflow: hidden; }
+.logo-nequi { background: linear-gradient(145deg, #200020, #4b0057); color: #fff; font-weight: 700; font-size: 0.95rem; letter-spacing: -0.02em; box-shadow: inset 0 -8px 0 #ff2e88; }
+.logo-bancolombia { background: #fff; border: 1px solid #e5e7eb; flex-direction: column; gap: 4px; padding: 10px 8px; box-sizing: border-box; }
+.logo-bancolombia i { display: block; width: 100%; height: 7px; border-radius: 99px; }
+.logo-bancolombia i:nth-child(1) { background: #fdda24; }
+.logo-bancolombia i:nth-child(2) { background: #009b4d; }
+.logo-bancolombia i:nth-child(3) { background: #0057a8; }
 /* Las vistas usan display:flex/grid; sin esto, hidden no las oculta
 y se ven todas apiladas al iniciar sesión. */
 [hidden] { display: none !important; }

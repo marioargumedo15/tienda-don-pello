@@ -420,6 +420,30 @@ $('#btn-choose-breb').addEventListener('click', () => {
   $('#breb-box').hidden = false;
   $('#nequi-box').hidden = true;
 });
+// Abrir la app del banco: primero copia el dato, luego intenta abrirla.
+// Ningún banco deja precargar llave ni monto desde una web; el cliente
+// pega el dato ya copiado y confirma el pago dentro de su app.
+async function openBankApp({ copyText, copyLabel, androidPackage, iosScheme }) {
+  try { await navigator.clipboard.writeText(copyText || ''); } catch { /* sigue igual */ }
+  toast(`${copyLabel} copiado. Abriendo la app… pégalo ahí para pagar.`);
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  setTimeout(() => {
+    if (isAndroid) {
+      window.location.href = `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${androidPackage};end`;
+    } else if (isIOS && iosScheme) {
+      window.location.href = iosScheme;
+    }
+  }, 350);
+}
+$('#btn-open-nequi').addEventListener('click', () => openBankApp({
+  copyText: settings.nequiNumber, copyLabel: 'Número Nequi',
+  androidPackage: 'com.nequi.MobileApp', iosScheme: 'nequi://',
+}));
+$('#btn-open-bancolombia').addEventListener('click', () => openBankApp({
+  copyText: settings.brebKey, copyLabel: 'Llave Bre-B',
+  androidPackage: 'co.com.bancolombia.personas.superapp', iosScheme: 'bancolombia://',
+}));
 $('#btn-copy-breb').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(settings.brebKey || '');
