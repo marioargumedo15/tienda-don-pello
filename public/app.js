@@ -435,23 +435,33 @@ async function openBankApp({ copyText, copyLabel, androidPackage, iosScheme, and
   toast(`${copyLabel} copiado. Abriendo la app… pégalo ahí para pagar.`);
   const isAndroid = /Android/i.test(navigator.userAgent);
   const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-  setTimeout(() => {
-    if (isAndroid) {
-      // Intent con el esquema propio de la app: así abre la app instalada
-      // y no la Play Store. Si no abre, vuelve a la tienda (no a la tienda
-      // de aplicaciones) y el dato ya quedó copiado.
-      const scheme = iosScheme.replace('://', '');
-      const fallback = encodeURIComponent('https://tienda-don-pello.vercel.app/');
-      // Nequi responde a su esquema propio. Mi Bancolombia no: para ella
-      // se usa su dominio oficial con el paquete de la app, que Android
-      // resuelve abriendo la app instalada en vez de la Play Store.
-      window.location.href = androidHost
-        ? `intent://${androidHost}#Intent;scheme=https;package=${androidPackage};S.browser_fallback_url=${fallback};end`
-        : `intent://open#Intent;scheme=${scheme};package=${androidPackage};S.browser_fallback_url=${fallback};end`;
-    } else if (isIOS && iosScheme) {
-      window.location.href = iosScheme;
-    }
-  }, 350);
+  if (isIOS && iosScheme) {
+    setTimeout(() => { window.location.href = iosScheme; }, 350);
+    return;
+  }
+  if (!isAndroid) return;
+  const fallback = encodeURIComponent('https://tienda-don-pello.vercel.app/');
+  const scheme = iosScheme.replace('://', '');
+  // Nequi responde a su esquema propio. Mi Bancolombia no publica enlace:
+  // se prueban en orden su actividad principal y sus esquemas probables.
+  // Si la app abre, la página queda oculta y se detienen los intentos;
+  // si ninguno abre, se queda en la tienda con la llave ya copiada.
+  const attempts = androidHost
+    ? [
+        `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;component=${androidPackage}/.MainActivity;S.browser_fallback_url=${fallback};end`,
+        `intent://open#Intent;scheme=mibancolombia;package=${androidPackage};S.browser_fallback_url=${fallback};end`,
+        `intent://open#Intent;scheme=bancolombiaapp;package=${androidPackage};S.browser_fallback_url=${fallback};end`,
+        `intent://open#Intent;scheme=superapp;package=${androidPackage};S.browser_fallback_url=${fallback};end`,
+      ]
+    : [`intent://open#Intent;scheme=${scheme};package=${androidPackage};S.browser_fallback_url=${fallback};end`];
+  let i = 0;
+  const tryNext = () => {
+    if (document.visibilityState === 'hidden' || i >= attempts.length) return;
+    window.location.href = attempts[i];
+    i += 1;
+    setTimeout(tryNext, 900);
+  };
+  setTimeout(tryNext, 350);
 }
 $('#btn-open-nequi').addEventListener('click', () => openBankApp({
   copyText: settings.nequiNumber, copyLabel: 'Número Nequi',
