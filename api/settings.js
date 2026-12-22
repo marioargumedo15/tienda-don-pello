@@ -61,6 +61,9 @@ export default async function handler(req, res) {
       }
       patch.nequiQr = qr;
     }
+    if (body.brebKey !== undefined) {
+      patch.brebKey = String(body.brebKey || '').trim().slice(0, 80);
+    }
     if (body.promoText !== undefined) {
       patch.promoText = String(body.promoText || '').trim().slice(0, 200);
     }

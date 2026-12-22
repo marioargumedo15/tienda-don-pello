@@ -17,6 +17,7 @@ export const DEFAULT_SETTINGS = {
   nequiNumber: '', // número Nequi para pagos por transferencia
   nequiQr: null, // foto del código QR de Nequi (data URL) o null
   promoText: '', // texto de la promo del día que ven los clientes
+  brebKey: '', // llave Bre-B para pagos por transferencia
 };
 
 export async function getSettings() {
