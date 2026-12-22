@@ -443,8 +443,10 @@ function openBankApp({ copyText, copyLabel, androidPackage, iosScheme, androidHo
   // Apertura directa en el mismo toque, como un enlace tocado por el
   // usuario. Nequi responde a su esquema; Mi Bancolombia se abre por su
   // paquete como app principal del celular.
+  // Mi Bancolombia: directo a su pantalla principal, sin pasar por la
+  // Play Store. Con solo el paquete, Android primero abría la tienda.
   const href = androidHost
-    ? `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${androidPackage};end`
+    ? `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;component=${androidPackage}/.MainActivity;end`
     : `intent://open#Intent;scheme=${scheme};package=${androidPackage};end`;
   const a = document.createElement('a');
   a.href = href;
