@@ -610,3 +610,10 @@ input::placeholder, textarea::placeholder { color: #9db9d9; }
 .badge-info { background: rgba(37, 99, 235, 0.88); color: #ffffff; }
 .error { color: #fca5a5; }
 .ok { color: #86efac; }
+
+/* Logo Tienda Don Pello en colores de la página */
+.logo-login { display: block; width: 230px; max-width: 80%; margin: 0 auto 0.4rem; filter: drop-shadow(0 0 18px rgba(56,189,248,.45)); }
+.brand { display: flex; align-items: center; gap: 0.55rem; }
+.logo-top { height: 46px; width: auto; filter: drop-shadow(0 0 10px rgba(56,189,248,.5)); }
+.sidebar-brand { text-align: center; }
+.logo-side { width: 150px; max-width: 90%; filter: drop-shadow(0 0 14px rgba(56,189,248,.45)); }
