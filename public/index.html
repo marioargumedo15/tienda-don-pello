@@ -42,12 +42,12 @@
       <!-- Restablecer clave -->
       <form id="form-recover" hidden>
         <h2>Restablecer clave</h2>
-        <p class="muted">Administrador: escribe tu código de recuperación y tu clave nueva. Cliente: escribe tu celular y Don Pello te asignará un PIN nuevo.</p>
+        <p class="muted">Administrador: escribe tu código de recuperación y tu clave nueva. Cliente: escribe tu celular para solicitar el código de autorización a Don Pello; cuando te lo entregue, escríbelo aquí con tu PIN nuevo.</p>
         <label for="rec-id">Usuario o celular</label>
         <input id="rec-id" type="text" placeholder="Ej: @ARGUMEDO o 3001234567" required>
-        <label for="rec-code">Código de recuperación (solo administrador)</label>
+        <label for="rec-code">Código de recuperación / autorización</label>
         <input id="rec-code" type="text" placeholder="Ej: PELLO-XXXX-XXXX">
-        <label for="rec-new">Clave nueva (solo administrador, mínimo 6)</label>
+        <label for="rec-new">Clave o PIN nuevo</label>
         <input id="rec-new" type="password" autocomplete="new-password">
         <p id="recover-error" class="error" hidden></p>
         <p id="recover-ok" class="ok" hidden></p>

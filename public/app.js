@@ -123,8 +123,14 @@ $('#form-recover').addEventListener('submit', async (e) => {
         recoveryCode: $('#rec-code').value.trim(),
         newPassword: $('#rec-new').value,
       });
+    } else if ($('#rec-code').value.trim() && $('#rec-new').value) {
+      data = await api('/api/auth/login', 'POST', {
+        action: 'validate-reset-code', phone: id,
+        code: $('#rec-code').value.trim(), newPin: $('#rec-new').value.trim(),
+      });
     } else {
       data = await api('/api/auth/login', 'POST', { action: 'request-client-reset', phone: id });
+      data.message = 'Solicitud enviada a Don Pello. Cuando te entregue tu código de autorización, vuelve aquí, escríbelo con tu PIN nuevo y toca Restablecer.';
     }
     showError($('#recover-ok'), data.message);
     $('#form-recover').reset();
@@ -808,10 +814,18 @@ async function loadAccountsAdmin() {
         <td>${fmt(a.totalComprado)}</td>
         <td>${fmt(a.totalPagado)}</td>
         <td>${a.alDia ? '<span class="badge badge-ok">Al día ✓</span>' : `<span class="badge badge-warn">Debe ${fmt(a.balance)}</span>`}${a.hasPendingTransfer ? ' <span class="badge badge-info">Transferencia pendiente</span>' : ''}${a.resetRequested ? ' <span class="badge badge-warn">Olvidó su clave</span>' : ''}</td>
-        <td><button type="button" class="btn btn-small" data-account="${a.id}">Ver cuenta</button>${a.resetRequested ? ` <button type="button" class="btn btn-small" data-reset-pin="${a.id}">Asignar PIN nuevo</button>` : ''}</td>
+        <td><button type="button" class="btn btn-small" data-account="${a.id}">Ver cuenta</button> <button type="button" class="btn btn-small" data-gen-code="${a.id}">Generar código de autorización</button>${a.resetRequested ? ` <button type="button" class="btn btn-small" data-reset-pin="${a.id}">Asignar PIN nuevo</button>` : ''}</td>
       </tr>`).join('') || '<tr><td colspan="7" class="muted">Aún no hay clientes registrados.</td></tr>'}`;
   $$('#table-accounts [data-account]').forEach((btn) => {
     btn.addEventListener('click', () => openAccount(btn.dataset.account));
+  });
+  $$('#table-accounts [data-gen-code]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        const data = await api('/api/accounts', 'POST', { action: 'generate-reset-code', clientId: btn.dataset.genCode });
+        prompt('Código de autorización para este cliente (válido 30 minutos). Entrégaselo y que lo escriba en «¿Olvidó su clave?» con su PIN nuevo:', data.code);
+      } catch (err) { toast(err.message); }
+    });
   });
   $$('#table-accounts [data-reset-pin]').forEach((btn) => {
     btn.addEventListener('click', async () => {
