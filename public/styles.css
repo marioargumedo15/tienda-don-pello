@@ -507,3 +507,39 @@ body::after {
 @media (prefers-reduced-motion: reduce) {
   body::before, body::after { animation: none; }
 }
+
+/* Lluvia pausada y blancos suavizados al tema morado: todo sincronizado
+   y agradable a la vista. */
+body::before { animation-duration: 11s; }
+body::after { animation-duration: 17s; }
+:root {
+  --card: rgba(34, 20, 66, 0.78);
+  --text: #f0eaff;
+  --muted: #b9a8dd;
+  --border: rgba(167, 139, 250, 0.28);
+  --accent: #8b5cf6;
+}
+.card, .login-card, .modal-card {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+.login-card h1 { color: #f0eaff; }
+input, select, textarea {
+  background: rgba(16, 9, 36, 0.65);
+  color: #f0eaff;
+  border-color: var(--border);
+}
+input::placeholder, textarea::placeholder { color: #8f7fc0; }
+input:focus, select:focus, textarea:focus { outline-color: #a78bfa; border-color: #a78bfa; }
+.table th { color: var(--muted); }
+.table tr:hover td { background: rgba(139, 92, 246, 0.12); }
+.topbar { background: rgba(10, 6, 24, 0.85); backdrop-filter: blur(10px); }
+.btn { background: rgba(52, 32, 96, 0.85); color: #f0eaff; border-color: var(--border); }
+.btn-primary { background: linear-gradient(135deg, #7c3aed, #a855f7); color: #fff; border-color: transparent; }
+.btn-ghost { background: transparent; }
+.client-tab { background: rgba(34, 20, 66, 0.78); color: #d9ccff; border-color: var(--border); }
+.client-tab.active { background: linear-gradient(135deg, #7c3aed, #a855f7); color: #fff; }
