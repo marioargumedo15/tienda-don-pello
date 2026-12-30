@@ -419,3 +419,52 @@ body::after {
   z-index: 1;
 }
 .login-card { position: relative; z-index: 1; }
+
+/* Fondo oscuro con estelas de luz, como la imagen de referencia de Argu:
+   azul noche, rayos que cruzan y puntos de luz en movimiento. */
+body {
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 42%, rgba(90,170,255,.35), rgba(90,170,255,0) 70%),
+    linear-gradient(160deg, #020814 0%, #061a33 45%, #0a2a52 75%, #020814 100%);
+  background-size: 200% 200%, 300% 300%;
+  animation: fondo-respira 20s ease-in-out infinite;
+  color: #eaf2fb;
+}
+/* Estelas: líneas finas inclinadas que se desplazan */
+body::before {
+  width: 160%; height: 160%;
+  top: -30%; right: -30%;
+  border-radius: 0;
+  filter: none;
+  background:
+    repeating-linear-gradient(115deg, transparent 0 46px, rgba(120,200,255,.20) 46px 47px, transparent 47px 110px, rgba(255,170,90,.14) 110px 111px, transparent 111px 190px);
+  animation: estelas 9s linear infinite;
+}
+body::after {
+  width: 160%; height: 160%;
+  bottom: -30%; left: -30%;
+  border-radius: 0;
+  filter: none;
+  background:
+    repeating-linear-gradient(65deg, transparent 0 70px, rgba(90,170,255,.13) 70px 71px, transparent 71px 170px, rgba(255,255,255,.10) 170px 171px, transparent 171px 260px);
+  animation: estelas-rev 13s linear infinite;
+}
+@keyframes estelas {
+  from { transform: translateX(0); }
+  to { transform: translateX(-190px); }
+}
+@keyframes estelas-rev {
+  from { transform: translateX(0); }
+  to { transform: translateX(260px); }
+}
+/* Las tarjetas siguen blancas y legibles sobre el fondo oscuro */
+.card, .login-card, .modal-card { color: var(--text); }
+#view-login {
+  background:
+    radial-gradient(ellipse 65% 50% at 50% 42%, rgba(90,170,255,.40), rgba(90,170,255,0) 70%),
+    linear-gradient(160deg, #020814 0%, #061a33 45%, #0a2a52 75%, #020814 100%);
+  background-size: 200% 200%, 300% 300%;
+}
+@media (prefers-reduced-motion: reduce) {
+  body::before, body::after { animation: none; }
+}
