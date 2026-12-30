@@ -575,3 +575,23 @@ input:focus, select:focus, textarea:focus { outline-color: #60a5fa; border-color
 .client-tab { background: rgba(10, 26, 52, 0.78); color: #c9def7; }
 .client-tab.active { background: linear-gradient(135deg, #2563eb, #38bdf8); }
 .login-card h1 { color: #eaf2fb; }
+
+/* Letras del panel con más luz y contraste perfecto sobre el fondo */
+:root {
+  --text: #ffffff;
+  --muted: #c7dcf5;
+}
+body, .card, .login-card, .modal-card { color: #ffffff; }
+h1, h2, h3, h4, .login-card h1 {
+  color: #ffffff;
+  text-shadow: 0 0 14px rgba(125, 211, 252, 0.45);
+}
+label, .muted, .small, .login-sub { color: #c7dcf5; }
+a, .link { color: #7dd3fc; }
+.table th { color: #a5c8ee; }
+.table td { color: #ffffff; }
+.nav-item { color: #dbeafe; }
+input, select, textarea { color: #ffffff; }
+input::placeholder, textarea::placeholder { color: #9db9d9; }
+.client-tab { color: #e0efff; }
+.badge { color: #ffffff; }
