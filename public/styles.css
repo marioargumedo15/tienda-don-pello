@@ -468,3 +468,6 @@ body::after {
 @media (prefers-reduced-motion: reduce) {
   body::before, body::after { animation: none; }
 }
+
+/* El acceso deja ver las estelas del fondo oscuro */
+#view-login { background: transparent; animation: none; }
