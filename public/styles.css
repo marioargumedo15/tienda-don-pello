@@ -409,3 +409,13 @@ body::after {
 @media (prefers-reduced-motion: reduce) {
   body, body::before, body::after { animation: none; }
 }
+
+/* Acceso: el degradado azul oscuro también se mueve */
+#view-login {
+  background: linear-gradient(140deg, var(--navy) 0%, var(--navy-2) 35%, #1c5a8a 60%, #2f6fed 85%, var(--navy) 100%);
+  background-size: 300% 300%;
+  animation: fondo-respira 16s ease-in-out infinite;
+  position: relative;
+  z-index: 1;
+}
+.login-card { position: relative; z-index: 1; }
