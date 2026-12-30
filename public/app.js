@@ -100,6 +100,49 @@ $('#form-login').addEventListener('submit', async (e) => {
   }
 });
 
+$('#show-recover').addEventListener('click', () => {
+  $('#form-login').hidden = true;
+  $('#form-register').hidden = true;
+  $('#form-setup-admin').hidden = true;
+  $('#form-recover').hidden = false;
+});
+$('#hide-recover').addEventListener('click', () => {
+  $('#form-recover').hidden = true;
+  $('#form-login').hidden = false;
+});
+$('#form-recover').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  showError($('#recover-error'), '');
+  showError($('#recover-ok'), '');
+  const id = $('#rec-id').value.trim();
+  try {
+    let data;
+    if (id.toLowerCase() === '@argumedo') {
+      data = await api('/api/auth/login', 'POST', {
+        action: 'recover-admin',
+        recoveryCode: $('#rec-code').value.trim(),
+        newPassword: $('#rec-new').value,
+      });
+    } else {
+      data = await api('/api/auth/login', 'POST', { action: 'request-client-reset', phone: id });
+    }
+    showError($('#recover-ok'), data.message);
+    $('#form-recover').reset();
+  } catch (err) {
+    showError($('#recover-error'), err.message);
+  }
+});
+const btnGenRecovery = $('#btn-gen-recovery');
+if (btnGenRecovery) btnGenRecovery.addEventListener('click', async () => {
+  try {
+    const data = await api('/api/auth/change-password', 'POST', { action: 'generate-recovery' });
+    const out = $('#recovery-code-out');
+    out.textContent = data.recoveryCode;
+    out.hidden = false;
+    toast('Guarda tu código de recuperación en un lugar seguro.');
+  } catch (err) { toast(err.message); }
+});
+
 $('#show-register').addEventListener('click', () => {
   $('#form-login').hidden = true;
   $('#form-register').hidden = false;
@@ -764,11 +807,22 @@ async function loadAccountsAdmin() {
         <td>${fmt(a.balance)}</td>
         <td>${fmt(a.totalComprado)}</td>
         <td>${fmt(a.totalPagado)}</td>
-        <td>${a.alDia ? '<span class="badge badge-ok">Al día ✓</span>' : `<span class="badge badge-warn">Debe ${fmt(a.balance)}</span>`}${a.hasPendingTransfer ? ' <span class="badge badge-info">Transferencia pendiente</span>' : ''}</td>
-        <td><button type="button" class="btn btn-small" data-account="${a.id}">Ver cuenta</button></td>
+        <td>${a.alDia ? '<span class="badge badge-ok">Al día ✓</span>' : `<span class="badge badge-warn">Debe ${fmt(a.balance)}</span>`}${a.hasPendingTransfer ? ' <span class="badge badge-info">Transferencia pendiente</span>' : ''}${a.resetRequested ? ' <span class="badge badge-warn">Olvidó su clave</span>' : ''}</td>
+        <td><button type="button" class="btn btn-small" data-account="${a.id}">Ver cuenta</button>${a.resetRequested ? ` <button type="button" class="btn btn-small" data-reset-pin="${a.id}">Asignar PIN nuevo</button>` : ''}</td>
       </tr>`).join('') || '<tr><td colspan="7" class="muted">Aún no hay clientes registrados.</td></tr>'}`;
   $$('#table-accounts [data-account]').forEach((btn) => {
     btn.addEventListener('click', () => openAccount(btn.dataset.account));
+  });
+  $$('#table-accounts [data-reset-pin]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const pin = prompt('PIN nuevo para este cliente (4 a 6 números):');
+      if (!pin) return;
+      try {
+        await api('/api/accounts', 'POST', { clientId: btn.dataset.resetPin, newPin: pin.trim() });
+        toast('PIN nuevo asignado. Avísale al cliente.');
+        loadAccountsAdmin();
+      } catch (err) { toast(err.message); }
+    });
   });
 }
 

@@ -32,9 +32,28 @@
         <button type="submit" class="btn btn-primary btn-block">Iniciar sesión</button>
       </form>
 
+      <p class="login-help">
+        <button type="button" class="link" id="show-recover">¿Olvidó su clave?</button>
+      </p>
       <p class="login-help">¿Eres cliente nuevo?
         <button type="button" class="link" id="show-register">Crear mi cuenta</button>
       </p>
+
+      <!-- Restablecer clave -->
+      <form id="form-recover" hidden>
+        <h2>Restablecer clave</h2>
+        <p class="muted">Administrador: escribe tu código de recuperación y tu clave nueva. Cliente: escribe tu celular y Don Pello te asignará un PIN nuevo.</p>
+        <label for="rec-id">Usuario o celular</label>
+        <input id="rec-id" type="text" placeholder="Ej: @ARGUMEDO o 3001234567" required>
+        <label for="rec-code">Código de recuperación (solo administrador)</label>
+        <input id="rec-code" type="text" placeholder="Ej: PELLO-XXXX-XXXX">
+        <label for="rec-new">Clave nueva (solo administrador, mínimo 6)</label>
+        <input id="rec-new" type="password" autocomplete="new-password">
+        <p id="recover-error" class="error" hidden></p>
+        <p id="recover-ok" class="ok" hidden></p>
+        <button type="submit" class="btn btn-primary btn-block">Restablecer</button>
+        <button type="button" class="btn btn-ghost btn-block" id="hide-recover">Volver al inicio de sesión</button>
+      </form>
 
       <!-- Registro de cliente -->
       <form id="form-register" hidden>
@@ -463,6 +482,10 @@
             <p id="settings-msg" class="ok" hidden></p>
           </div>
           <div class="card">
+            <h3>Código de recuperación</h3>
+            <p class="muted">Genera tu código y guárdalo en un lugar seguro. Con él podrás restablecer tu clave desde «¿Olvidó su clave?» sin ayuda de nadie. Solo se muestra una vez.</p>
+            <button type="button" class="btn" id="btn-gen-recovery">Generar mi código de recuperación</button>
+            <p id="recovery-code-out" class="nequi-number" hidden></p>
             <h3>Cambiar mi clave de administrador</h3>
             <form id="form-admin-pass" class="inline-form">
               <label>Clave actual <input id="admin-pass-current" type="password" required></label>
