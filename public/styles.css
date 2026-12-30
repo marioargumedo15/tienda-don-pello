@@ -361,3 +361,51 @@ input:focus, select:focus { outline: 2px solid var(--accent); border-color: var(
   .modal-card { box-shadow: none; max-width: none; }
   .form-actions { display: none; }
 }
+
+/* Fondo con movimiento: degradado suave que respira y burbujas de color
+   flotando detrás de todo, sin tapar el contenido. */
+body {
+  background: linear-gradient(120deg, #eef3fb, #e6f0ff, #fdf3e3, #eef3fb);
+  background-size: 300% 300%;
+  animation: fondo-respira 18s ease-in-out infinite;
+  position: relative;
+  overflow-x: hidden;
+}
+@keyframes fondo-respira {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+body::before, body::after {
+  content: '';
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(2px);
+}
+body::before {
+  width: 340px; height: 340px;
+  top: -110px; right: -90px;
+  background: radial-gradient(circle at 35% 35%, rgba(47,111,237,.28), rgba(47,111,237,0) 70%);
+  animation: flota-a 14s ease-in-out infinite alternate;
+}
+body::after {
+  width: 300px; height: 300px;
+  bottom: -100px; left: -80px;
+  background: radial-gradient(circle at 35% 35%, rgba(245,166,35,.30), rgba(245,166,35,0) 70%);
+  animation: flota-b 17s ease-in-out infinite alternate;
+}
+@keyframes flota-a {
+  from { transform: translate(0,0) scale(1); }
+  to { transform: translate(-60px,70px) scale(1.15); }
+}
+@keyframes flota-b {
+  from { transform: translate(0,0) scale(1.1); }
+  to { transform: translate(70px,-60px) scale(1); }
+}
+/* El contenido siempre encima del fondo animado */
+#app, .topbar, main, .admin-layout, .client-wrap { position: relative; z-index: 1; }
+@media (prefers-reduced-motion: reduce) {
+  body, body::before, body::after { animation: none; }
+}
