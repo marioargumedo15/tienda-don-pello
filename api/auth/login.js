@@ -29,6 +29,33 @@ export default async function handler(req, res) {
     await storeSet('admin', { ...admin, passwordHash: hash, salt });
     return res.status(200).json({ ok: true, message: 'Clave restablecida. Ya puedes iniciar sesión.' });
   }
+  if (action === 'validate-reset-code') {
+    const phone = normalizePhone(String(req.body.phone || ''));
+    const code = String(req.body.code || '').trim();
+    const newPin = String(req.body.newPin || '');
+    if (!/^\d{4,6}$/.test(newPin)) {
+      return res.status(400).json({ error: 'El PIN nuevo debe tener entre 4 y 6 números.' });
+    }
+    const byPhone = (await storeGet('clientsByPhone')) || {};
+    const clientId = byPhone[phone];
+    const codes = await getCollection('resetCodes');
+    const entry = clientId ? codes[clientId] : null;
+    if (!entry || Date.now() > entry.exp || !verifySecret(code, entry.salt, entry.hash)) {
+      return res.status(401).json({ error: 'Código de autorización incorrecto o vencido. Pídele uno nuevo a Don Pello.' });
+    }
+    const clients = await getCollection('clients');
+    const client = clients[clientId];
+    if (!client) return res.status(404).json({ error: 'Cliente no encontrado.' });
+    const { salt, hash } = hashSecret(newPin);
+    clients[clientId] = { ...client, pinHash: hash, pinSalt: salt };
+    await saveCollection('clients', clients);
+    delete codes[clientId];
+    await saveCollection('resetCodes', codes);
+    const requests = await getCollection('resetRequests');
+    delete requests[clientId];
+    await saveCollection('resetRequests', requests);
+    return res.status(200).json({ ok: true, message: 'PIN nuevo creado. Ya puedes iniciar sesión.' });
+  }
   if (action === 'request-client-reset') {
     const phone = normalizePhone(String(req.body.phone || ''));
     const byPhone = (await storeGet('clientsByPhone')) || {};
