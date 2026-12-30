@@ -471,3 +471,39 @@ body::after {
 
 /* El acceso deja ver las estelas del fondo oscuro */
 #view-login { background: transparent; animation: none; }
+
+/* Fondo tipo lluvia morada, como la imagen de Argu: noche negra,
+   gotas de luz cayendo y resplandor violeta abajo. */
+body {
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 115%, rgba(124,58,237,.75), rgba(124,58,237,0) 65%),
+    linear-gradient(180deg, #030208 0%, #0a0618 55%, #1b0b38 100%);
+  background-size: 200% 200%, 100% 100%;
+  animation: fondo-respira 22s ease-in-out infinite;
+}
+body::before, body::after {
+  width: 100%; height: 200%;
+  top: -100%; left: 0; right: auto; bottom: auto;
+  border-radius: 0; filter: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 18%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 18%, #000 82%, transparent 100%);
+}
+body::before {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 34px, rgba(196,141,255,.55) 34px 35px, transparent 35px 88px, rgba(147,97,255,.40) 88px 89px, transparent 89px 150px);
+  background-size: 100% 340px;
+  animation: lluvia 2.6s linear infinite;
+}
+body::after {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 57px, rgba(232,121,249,.45) 57px 58px, transparent 58px 123px, rgba(167,139,250,.35) 123px 124px, transparent 124px 210px);
+  background-size: 100% 520px;
+  animation: lluvia 4.2s linear infinite;
+}
+@keyframes lluvia {
+  from { transform: translateY(0); }
+  to { transform: translateY(50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body::before, body::after { animation: none; }
+}
