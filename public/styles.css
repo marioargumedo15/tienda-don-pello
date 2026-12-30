@@ -595,3 +595,18 @@ input, select, textarea { color: #ffffff; }
 input::placeholder, textarea::placeholder { color: #9db9d9; }
 .client-tab { color: #e0efff; }
 .badge { color: #ffffff; }
+
+/* Corrección: títulos y cifras que quedaban oscuros sobre el fondo */
+.admin-main h2, .modal-card h2, .kpi-value, .big-money, .product-price,
+.nequi-number, .kpi-label, .section-head h2, .section-head h3 {
+  color: #ffffff;
+  text-shadow: 0 0 12px rgba(125, 211, 252, 0.40);
+}
+.kpi-label { color: #c7dcf5; }
+.btn-ghost { color: #dbeafe; }
+.badge-ok { background: rgba(22, 163, 74, 0.85); color: #ffffff; }
+.badge-warn { background: rgba(217, 119, 6, 0.90); color: #ffffff; }
+.badge-bad { background: rgba(220, 38, 38, 0.88); color: #ffffff; }
+.badge-info { background: rgba(37, 99, 235, 0.88); color: #ffffff; }
+.error { color: #fca5a5; }
+.ok { color: #86efac; }
