@@ -4,14 +4,42 @@
 //    Si aún no tiene clave creada, responde { needsSetup: true }.
 //  - cualquier otro identifier → se toma como celular de cliente + PIN.
 // Responde { token, role, user } o { needsSetup: true }.
-import { createSession, getSession, verifySecret } from '../_auth.js';
+import { createSession, getSession, hashSecret, verifySecret } from '../_auth.js';
 import { ADMIN_USERNAME, methodNotAllowed, normalizePhone } from '../_lib.js';
-import { storeGet } from '../_store.js';
+import { getCollection, saveCollection, storeGet, storeSet } from '../_store.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return methodNotAllowed(res, ['POST']);
 
-  const { identifier, password } = req.body || {};
+  const { identifier, password, action } = req.body || {};
+
+  // --- Módulo «¿Olvidó su clave?» -----------------------------------------
+  if (action === 'recover-admin') {
+    const admin = await storeGet('admin');
+    const code = String(req.body.recoveryCode || '').trim().toUpperCase();
+    const next = String(req.body.newPassword || '');
+    if (!admin || !admin.recoveryHash) {
+      return res.status(400).json({ error: 'Todavía no hay código de recuperación creado. Pídele a Friday que restablezca la clave.' });
+    }
+    if (!verifySecret(code, admin.recoverySalt, admin.recoveryHash)) {
+      return res.status(401).json({ error: 'Código de recuperación incorrecto.' });
+    }
+    if (next.length < 6) return res.status(400).json({ error: 'La clave nueva debe tener al menos 6 caracteres.' });
+    const { salt, hash } = hashSecret(next);
+    await storeSet('admin', { ...admin, passwordHash: hash, salt });
+    return res.status(200).json({ ok: true, message: 'Clave restablecida. Ya puedes iniciar sesión.' });
+  }
+  if (action === 'request-client-reset') {
+    const phone = normalizePhone(String(req.body.phone || ''));
+    const byPhone = (await storeGet('clientsByPhone')) || {};
+    const clientId = byPhone[phone];
+    if (clientId) {
+      const requests = await getCollection('resetRequests');
+      requests[clientId] = { at: new Date().toISOString() };
+      await saveCollection('resetRequests', requests);
+    }
+    return res.status(200).json({ ok: true, message: 'Solicitud enviada. Don Pello te asignará un PIN nuevo.' });
+  }
   const id = String(identifier || '').trim();
   const secret = String(password || '');
 

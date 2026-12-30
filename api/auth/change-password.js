@@ -11,7 +11,15 @@ export default async function handler(req, res) {
   const session = await requireAuth(req, res);
   if (!session) return;
 
-  const { current, next, confirm } = req.body || {};
+  const { current, next, confirm, action } = req.body || {};
+  if (action === 'generate-recovery' && session.role === 'admin') {
+    const admin = await storeGet('admin');
+    if (!admin) return res.status(404).json({ error: 'Administrador no encontrado.' });
+    const code = 'PELLO-' + Math.random().toString(36).slice(2, 6).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+    const { salt, hash } = hashSecret(code);
+    await storeSet('admin', { ...admin, recoveryHash: hash, recoverySalt: salt });
+    return res.status(200).json({ ok: true, recoveryCode: code });
+  }
   const cur = String(current || '');
   const nxt = String(next || '');
   const cf = String(confirm || '');
