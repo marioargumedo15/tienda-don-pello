@@ -1077,3 +1077,78 @@ $('#form-admin-pass').addEventListener('submit', async (e) => {
     showView('login');
   }
 })();
+
+// --- Lluvia azul nocturna con destellos ------------------------------------
+// Gotas que caen pausadas con estela corta y cabeza brillante, más
+// destellos que titilan. Detrás de todo, sin bloquear toques.
+(function lluvia() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const canvas = document.createElement('canvas');
+  canvas.id = 'lluvia-canvas';
+  document.body.prepend(canvas);
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, drops = [], sparks = [];
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    const n = Math.min(90, Math.floor(W / 14));
+    drops = Array.from({ length: n }, () => nuevaGota(true));
+    sparks = Array.from({ length: 70 }, () => ({
+      x: Math.random() * W, y: Math.random() * H,
+      r: Math.random() * 1.6 + 0.4, fase: Math.random() * Math.PI * 2,
+      vel: 0.008 + Math.random() * 0.02,
+    }));
+  }
+  function nuevaGota(enPantalla) {
+    return {
+      x: Math.random() * W,
+      y: enPantalla ? Math.random() * H : -30,
+      len: 12 + Math.random() * 22,
+      vel: 0.7 + Math.random() * 1.1, // pausada
+      grosor: Math.random() < 0.18 ? 2 : 1,
+      brillo: 0.35 + Math.random() * 0.55,
+    };
+  }
+  function frame() {
+    ctx.clearRect(0, 0, W, H);
+    // Destellos
+    for (const s of sparks) {
+      s.fase += s.vel;
+      const a = 0.25 + 0.75 * Math.abs(Math.sin(s.fase));
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(191, 219, 254, ${0.55 * a})`;
+      ctx.shadowColor = 'rgba(125, 211, 252, 0.9)';
+      ctx.shadowBlur = 6 * a;
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+    // Gotas cayendo con estela y cabeza brillante
+    for (let i = 0; i < drops.length; i++) {
+      const d = drops[i];
+      const grad = ctx.createLinearGradient(d.x, d.y - d.len, d.x, d.y);
+      grad.addColorStop(0, 'rgba(96, 165, 250, 0)');
+      grad.addColorStop(1, `rgba(147, 197, 253, ${d.brillo})`);
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = d.grosor;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(d.x, d.y - d.len);
+      ctx.lineTo(d.x, d.y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.grosor + 0.6, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(224, 242, 254, ${Math.min(1, d.brillo + 0.25)})`;
+      ctx.shadowColor = 'rgba(125, 211, 252, 0.95)';
+      ctx.shadowBlur = 8;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      d.y += d.vel;
+      if (d.y - d.len > H) drops[i] = nuevaGota(false);
+    }
+    requestAnimationFrame(frame);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(frame);
+})();
